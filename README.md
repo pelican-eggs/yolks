@@ -146,6 +146,8 @@ is tagged correctly.
   * `ghcr.io/pelican-eggs/games:mohaa`  
 * [`Multi Theft Auto: San Andreas`](games/mta)
   * `ghcr.io/pelican-eggs/games:mta` 
+* [`The Riftbreaker`](/games/riftbreaker) (Linux amd64)
+  * `ghcr.io/pelican-eggs/games:riftbreaker`
 * [`Rust (dedicated server)`](games/rust)
   * `ghcr.io/pelican-eggs/games:rust`      
 * [`samp`](/games/samp)

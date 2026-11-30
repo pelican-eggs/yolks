@@ -23,6 +23,7 @@ jobs:
           - arma3
           - dayz
           - mohaa
+          - riftbreaker
           - rust
           - samp
           - source
