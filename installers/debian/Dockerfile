@@ -22,10 +22,11 @@
 
 FROM        --platform=$TARGETOS/$TARGETARCH debian:trixie-slim
 
-LABEL       author="Matthew Penner" maintainer="parker@pelican.dev"
-
-LABEL       org.opencontainers.image.source="https://github.com/pelican-eggs/yolks"
-LABEL       org.opencontainers.image.licenses=MIT
+LABEL       author="Matthew Penner"
+LABEL       org.opencontainers.image.authors="Michael Parker" \
+            org.opencontainers.image.description="Debian installer image for Pelican Eggs"\
+            org.opencontainers.image.source="https://github.com/pelican-eggs/yolks" \
+            org.opencontainers.image.licenses=MIT
 
 ENV         DEBIAN_FRONTEND=noninteractive
 
