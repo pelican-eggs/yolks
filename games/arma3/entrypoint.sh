@@ -1,8 +1,8 @@
 #!/bin/bash
 
 # Arma 3 Yolk Entrypoint - entrypoint.sh
-# Date: 2025/10/15
-# Copyright (C) 2025  David Wolfe (Red-Thirten) and contributors
+# Date: 2026/12/14
+# Copyright (C) 2026  David Wolfe (Red-Thirten) and contributors
 # Contributors: Aussie Server Hosts (https://aussieserverhosts.com/), Stephen White (SilK)
 # 
 # This program is free software: you can redistribute it and/or modify
@@ -211,7 +211,7 @@ if [[ -n ${MODIFICATIONS} ]] && [[ ${MODIFICATIONS} != *\; ]]; then # Add manual
 else
     clientMods=${MODIFICATIONS}
 fi
-if [[ -f ${MOD_FILE} ]] && [[ -n "$(cat ${MOD_FILE} | grep 'Created by Arma 3 Launcher')" ]]; then # If the mod list file exists and is valid, parse and add mods to the client-side mods list
+if [[ -f ${MOD_FILE} ]] && [[ -n "$(cat ${MOD_FILE} | grep -E 'name=\"arma:Type\" content=\"(list|preset)\"')" ]]; then # If the mod list file exists and is valid, parse and add mods to the client-side mods list
     clientMods+=$(cat ${MOD_FILE} | grep 'id=' | cut -d'=' -f3 | cut -d'"' -f1 | xargs printf '@%s;')
 elif [[ -n "${MOD_FILE}" ]]; then # If MOD_FILE is not null, warn user file is missing or invalid
     echo -e "\n${YELLOW}[STARTUP_WARN]: Arma 3 Modlist file \"${CYAN}${MOD_FILE}${YELLOW}\" could not be found, or is invalid!${NC}"
