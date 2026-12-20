@@ -35,9 +35,10 @@ if [ -z "${INTERNAL_IP}" ]; then
 fi
 export INTERNAL_IP="${INTERNAL_IP:-127.0.0.1}"
 
-# Ensure XDG_RUNTIME_DIR exists for runtimes that expect it
+# Ensure XDG_RUNTIME_DIR exists with private 0700 permissions
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/home/container/.config/xdg}"
 mkdir -p "${XDG_RUNTIME_DIR}"
+chmod 700 "${XDG_RUNTIME_DIR}" 2>/dev/null || true
 
 # Start a virtual X display if XVFB=1
 if [ "${XVFB:-0}" = "1" ] && [ -z "${DISPLAY:-}" ]; then
@@ -82,9 +83,9 @@ if [ -z "${AUTO_UPDATE:-}" ] || [ "${AUTO_UPDATE}" = "1" ]; then
         # Set default credentials if they are missing
         if [ -z "${STEAM_USER:-}" ]; then
             echo "Steam user is not set. Defaulting to anonymous user."
-            STEAM_USER="anonymous"
-            STEAM_PASS=""
-            STEAM_AUTH=""
+            export STEAM_USER="anonymous"
+            export STEAM_PASS=""
+            export STEAM_AUTH=""
         fi
 
         if [ -x ./steamcmd/steamcmd.sh ]; then
@@ -112,8 +113,7 @@ if [ -z "${AUTO_UPDATE:-}" ] || [ "${AUTO_UPDATE}" = "1" ]; then
                 sc_args+=( +app_set_config 90 mod "${HLDS_GAME}" )
             fi
             if [ -n "${INSTALL_FLAGS:-}" ]; then
-                # shellcheck disable=SC2206
-                IFS=' ' read -r -a extra_flags <<< "${INSTALL_FLAGS}"
+                IFS=$' \t\n' read -r -d '' -a extra_flags < <(printf '%s\0' "${INSTALL_FLAGS}") || true
                 sc_args+=( "${extra_flags[@]}" )
             fi
             if [ "${VALIDATE:-0}" = "1" ]; then
