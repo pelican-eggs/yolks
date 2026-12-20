@@ -1,4 +1,5 @@
 name: build java
+
 on:
   workflow_dispatch:
   schedule:
@@ -8,23 +9,27 @@ on:
       - master
     paths:
       - java/**
+      - .github/workflows/java.yml
+
 permissions:
+  contents: read
   packages: write
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  push:
-    name: "yolks:java_${{ matrix.tag }}"
-    runs-on: ubuntu-latest
+  build:
+    name: "yolks:java_${{ matrix.tag }} (${{ matrix.platform }})"
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         tag:
           - 8
-#          - 8j9
           - 11
-#          - 11j9
           - 16
-#          - 16j9
           - 17
           - 19
           - 21
@@ -32,27 +37,86 @@ jobs:
           - 25
           - 26
           - 27
+        platform:
+          - linux/amd64
+          - linux/arm64
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-latest
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+
     steps:
       - uses: actions/checkout@v7
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
-        with:
-          buildkitd-flags: --debug
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
       - id: lower-repo
         name: Repository to lowercase
-        run: |
-          echo "repository=${GITHUB_REPOSITORY_OWNER@L}" >> $GITHUB_OUTPUT
+        run: echo "repository=${GITHUB_REPOSITORY_OWNER@L}" >> "$GITHUB_OUTPUT"
+
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ steps.lower-repo.outputs.repository }}
           password: ${{ secrets.REGISTRY_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Prepare platform tag
+        id: prep
+        run: echo "platform_tag=$(echo '${{ matrix.platform }}' | tr '/' '-')" >> "$GITHUB_OUTPUT"
+
       - uses: docker/build-push-action@v7
         with:
           context: ./java
           file: ./java/${{ matrix.tag }}/Dockerfile
-          platforms: linux/amd64,linux/arm64
+          platforms: ${{ matrix.platform }}
           push: true
-          tags: |
-            ghcr.io/${{ steps.lower-repo.outputs.repository }}/yolks:java_${{ matrix.tag }}
-            ${{ github.repository_owner == 'pelican-eggs' && format('ghcr.io/parkervcp/yolks:java_{0}', matrix.tag) || '' }}
+          network: host
+          provenance: false
+          tags: ghcr.io/${{ steps.lower-repo.outputs.repository }}/yolks:java_${{ matrix.tag }}-${{ steps.prep.outputs.platform_tag }}
+          cache-from: type=gha,scope=java-${{ matrix.tag }}-${{ steps.prep.outputs.platform_tag }}
+          cache-to: type=gha,mode=max,scope=java-${{ matrix.tag }}-${{ steps.prep.outputs.platform_tag }}
+
+  merge:
+    name: "yolks:java_${{ matrix.tag }} (manifest)"
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tag:
+          - 8
+          - 11
+          - 16
+          - 17
+          - 19
+          - 21
+          - 22
+          - 25
+          - 26
+          - 27
+
+    steps:
+      - id: lower-repo
+        name: Repository to lowercase
+        run: echo "repository=${GITHUB_REPOSITORY_OWNER@L}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ steps.lower-repo.outputs.repository }}
+          password: ${{ secrets.REGISTRY_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Create and push multi-arch manifest
+        run: |
+          REPO="${{ steps.lower-repo.outputs.repository }}"
+          IMAGE="ghcr.io/${REPO}/yolks:java_${{ matrix.tag }}"
+          ARGS=(--tag "${IMAGE}")
+          if [ "${{ github.repository_owner }}" = "pelican-eggs" ]; then
+            ARGS+=(--tag "ghcr.io/parkervcp/yolks:java_${{ matrix.tag }}")
+          fi
+          docker buildx imagetools create \
+            "${ARGS[@]}" \
+            "${IMAGE}-linux-amd64" \
+            "${IMAGE}-linux-arm64"

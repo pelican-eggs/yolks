@@ -207,37 +207,31 @@ is tagged correctly.
 
 ### [MariaDB](/mariadb)
 
-  * [`MariaDB 10.3`](/mariadb/10.3)
-    * `ghcr.io/pelican-eggs/yolks:mariadb_10.3`
-  * [`MariaDB 10.4`](/mariadb/10.4)
-    * `ghcr.io/pelican-eggs/yolks:mariadb_10.4`
-  * [`MariaDB 10.5`](/mariadb/10.5)
-    * `ghcr.io/pelican-eggs/yolks:mariadb_10.5`
-  * [`MariaDB 10.6`](/mariadb/10.6)
-    * `ghcr.io/pelican-eggs/yolks:mariadb_10.6`
-  * [`MariaDB 10.7`](/mariadb/10.7)
-    * `ghcr.io/pelican-eggs/yolks:mariadb_10.7`
-  * [`MariaDB 11.2`](/mariadb/11.2)
-    * `ghcr.io/pelican-eggs/yolks:mariadb_11.2`
-  * [`MariaDB 11.3`](/mariadb/11.3)
-    * `ghcr.io/pelican-eggs/yolks:mariadb_11.3`
-  * [`MariaDB 11.4`](/mariadb/11.4)
-    * `ghcr.io/pelican-eggs/yolks:mariadb_11.4`
-  * [`MariaDB 11.5`](/mariadb/11.5)
-    * `ghcr.io/pelican-eggs/yolks:mariadb_11.5`
-  * [`MariaDB 11.6`](/mariadb/11.6)
-    * `ghcr.io/pelican-eggs/yolks:mariadb_11.6`
+* [`MariaDB 10`](/mariadb)
+  * `ghcr.io/pelican-eggs/yolks:mariadb_10`
+* [`MariaDB 11`](/mariadb)
+  * `ghcr.io/pelican-eggs/yolks:mariadb_11`
+* [`MariaDB 11.4`](/mariadb)
+  * `ghcr.io/pelican-eggs/yolks:mariadb_11.4`
+* [`MariaDB 12`](/mariadb)
+  * `ghcr.io/pelican-eggs/yolks:mariadb_12`
+* [`MariaDB 13`](/mariadb)
+  * `ghcr.io/pelican-eggs/yolks:mariadb_13`
+* [`MariaDB LTS`](/mariadb)
+  * `ghcr.io/pelican-eggs/yolks:mariadb_lts`
+* [`MariaDB Latest`](/mariadb)
+  * `ghcr.io/pelican-eggs/yolks:mariadb_latest`
 
 ### [MongoDB](/mongodb)
 
-  * [`MongoDB 5`](/mongodb/5)
-    * `ghcr.io/pelican-eggs/yolks:mongodb_5`
- * [`MongoDB 6`](/mongodb/6)
-    * `ghcr.io/pelican-eggs/yolks:mongodb_6`    
- * [`MongoDB 7`](/mongodb/7)
-    * `ghcr.io/pelican-eggs/yolks:mongodb_7`
- * [`MongoDB 8`](/mongodb/8)
-    * `ghcr.io/pelican-eggs/yolks:mongodb_8` 
+* [`MongoDB 5`](/mongodb)
+  * `ghcr.io/pelican-eggs/yolks:mongodb_5`
+* [`MongoDB 6`](/mongodb)
+  * `ghcr.io/pelican-eggs/yolks:mongodb_6`
+* [`MongoDB 7`](/mongodb)
+  * `ghcr.io/pelican-eggs/yolks:mongodb_7`
+* [`MongoDB 8`](/mongodb)
+  * `ghcr.io/pelican-eggs/yolks:mongodb_8`
 
 ### [Mono](/mono)
 
@@ -263,24 +257,22 @@ is tagged correctly.
   
 ### [PostgreSQL](/postgres)
 
-  * [`Postgres 9`](/postgres/9)
-    * `ghcr.io/pelican-eggs/yolks:postgres_9`
-  * [`Postgres 10`](/postgres/10)
-    * `ghcr.io/pelican-eggs/yolks:postgres_10`
-  * [`Postgres 11`](/postgres/11)
-    * `ghcr.io/pelican-eggs/yolks:postgres_11`
-  * [`Postgres 12`](/postgres/12)
-    * `ghcr.io/pelican-eggs/yolks:postgres_12`
-  * [`Postgres 13`](/postgres/13)
-    * `ghcr.io/pelican-eggs/yolks:postgres_13`
-  * [`Postgres 14`](/postgres/14)
-    * `ghcr.io/pelican-eggs/yolks:postgres_14`
-  * [`Postgres 16`](/postgres/16)
-    * `ghcr.io/pelican-eggs/yolks:postgres_16`
-  * [`Postgres 17`](/postgres/17)
-    * `ghcr.io/pelican-eggs/yolks:postgres_17`
-  * [`Postgres 18`](/postgres/18)
-    * `ghcr.io/pelican-eggs/yolks:postgres_18`
+* [`Postgres 11`](/postgres)
+  * `ghcr.io/pelican-eggs/yolks:postgres_11`
+* [`Postgres 12`](/postgres)
+  * `ghcr.io/pelican-eggs/yolks:postgres_12`
+* [`Postgres 13`](/postgres)
+  * `ghcr.io/pelican-eggs/yolks:postgres_13`
+* [`Postgres 14`](/postgres)
+  * `ghcr.io/pelican-eggs/yolks:postgres_14`
+* [`Postgres 15`](/postgres)
+  * `ghcr.io/pelican-eggs/yolks:postgres_15`
+* [`Postgres 16`](/postgres)
+  * `ghcr.io/pelican-eggs/yolks:postgres_16`
+* [`Postgres 17`](/postgres)
+  * `ghcr.io/pelican-eggs/yolks:postgres_17`
+* [`Postgres 18`](/postgres)
+  * `ghcr.io/pelican-eggs/yolks:postgres_18`
 
 ### [Python](/python)
 
@@ -303,14 +295,12 @@ is tagged correctly.
 
 ### [Redis](/redis)
 
-  * [`Redis 5`](/redis/5)
-    * `ghcr.io/pelican-eggs/yolks:redis_5`
-  * [`Redis 6`](/redis/6)
-    * `ghcr.io/pelican-eggs/yolks:redis_6`
-  * [`Redis 7`](/redis/7)
-    * `ghcr.io/pelican-eggs/yolks:redis_7`
-  * [`Redis 8`](/redis/8)
-    * `ghcr.io/pelican-eggs/yolks:redis_8`    
+* [`Redis 6`](/redis)
+  * `ghcr.io/pelican-eggs/yolks:redis_6`
+* [`Redis 7`](/redis)
+  * `ghcr.io/pelican-eggs/yolks:redis_7`
+* [`Redis 8`](/redis)
+  * `ghcr.io/pelican-eggs/yolks:redis_8`
 
 ### [Rust](/rust)
 
