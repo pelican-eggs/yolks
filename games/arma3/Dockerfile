@@ -29,7 +29,9 @@ RUN         dpkg --add-architecture i386 \
                 libstdc++6 \
                 libstdc++6:i386 \
                 libtbbmalloc2 \
-                libtbbmalloc2:i386
+                libtbbmalloc2:i386 \
+            && apt-get clean \
+            && rm -rf /var/lib/apt/lists/*
 
 ## Configure locale
 RUN         update-locale lang=en_US.UTF-8 \

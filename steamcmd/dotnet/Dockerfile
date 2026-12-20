@@ -64,6 +64,8 @@ RUN         dpkg --add-architecture i386 \
                 libxrandr2 \
                 libxss1 \
                 libxtst6 \
+            && apt-get clean \
+            && rm -rf /var/lib/apt/lists/* \
             && useradd -d /home/container -m container
 
 RUN         wget https://packages.microsoft.com/config/debian/13/packages-microsoft-prod.deb -O packages-microsoft-prod.deb \
@@ -75,7 +77,9 @@ RUN         wget https://packages.microsoft.com/config/debian/13/packages-micros
                 aspnetcore-runtime-9.0 \
                 aspnetcore-runtime-10.0 \
                 aspnetcore-runtime-11.0 \
-                dotnet-sdk-11.0
+                dotnet-sdk-11.0 \
+            && apt-get clean \
+            && rm -rf /var/lib/apt/lists/*
 
 ## install rcon (download latest release from GitHub)
 RUN         cd /tmp/; \

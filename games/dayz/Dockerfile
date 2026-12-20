@@ -26,7 +26,9 @@ RUN         dpkg --add-architecture i386 \
                 libsdl2-2.0-0:i386 \
                 libssl-dev \
                 libstdc++6 \
-                libstdc++6:i386
+                libstdc++6:i386 \
+            && apt-get clean \
+            && rm -rf /var/lib/apt/lists/*
 
 ## install rcon client (bercon)
 RUN         cd /tmp/ \

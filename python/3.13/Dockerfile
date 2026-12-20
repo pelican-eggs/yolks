@@ -20,6 +20,8 @@ RUN         apt-get update \
                 iproute2 \
                 procps \
                 tini \
+            && apt-get clean \
+            && rm -rf /var/lib/apt/lists/* \
             && useradd -m -d /home/container container
 
 USER        container

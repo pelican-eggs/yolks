@@ -60,7 +60,9 @@ RUN         dpkg --add-architecture i386 \
                 libsdl1.2debian \
                 libsdl2-2.0-0:i386 \
                 libssl-dev:i386 \
-                libtinfo6:i386
+                libtinfo6:i386 \
+            && apt-get clean \
+            && rm -rf /var/lib/apt/lists/*
 
 ## install rcon (download latest release from GitHub)
 RUN         cd /tmp/; \

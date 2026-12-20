@@ -48,6 +48,8 @@ RUN         apt-get update \
                 libxkbcommon0 \
                 libxslt1.1 \
                 libxss1 \
+            && apt-get clean \
+            && rm -rf /var/lib/apt/lists/* \
             && useradd -m -d /home/container container
 #RUN         python3 -m pip install requests
 

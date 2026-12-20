@@ -43,7 +43,9 @@ RUN         apt-get update \
     libsdl2-image-dev \
     libsdl2-mixer-dev \
     libssl-dev \
-    libvorbis-dev
+    libvorbis-dev \
+            && apt-get clean \
+            && rm -rf /var/lib/apt/lists/*
 
 
 ## add container user

@@ -30,10 +30,11 @@ RUN         dpkg --add-architecture i386 \
                 libstdc++6 \
                 libtbb-dev:i386 \
                 libtbb12:i386 \
+            && apt-get clean \
+            && rm -rf /var/lib/apt/lists/* \
             && useradd -d /home/container -m container
 
 RUN         mkdir -p /run/systemd && echo 'docker' > /run/systemd/container
-RUN         rm -rf /var/lib/apt/lists/*
 
             # Temp fix for things that still need libssl1.1 32 bit
             # + libmysqlclient.so.18 (32 bit) for the pBlueG MySQL plugin (mysql.so R39-R41, non-static build)

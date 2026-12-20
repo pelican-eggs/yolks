@@ -31,7 +31,9 @@ RUN         apt-get update \
                 zip \
                 libnss3 \
                 libsqlite3-dev \
-                libtool
+                libtool \
+            && apt-get clean \
+            && rm -rf /var/lib/apt/lists/*
 
 RUN         npm install --global npm@11.18.0 typescript ts-node @types/node tsx
 

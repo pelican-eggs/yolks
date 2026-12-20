@@ -45,7 +45,9 @@ RUN         dpkg --add-architecture i386 \
                 libncurses6 \
                 libntlm0 \
                 libpulse-dev \
-                libpulse0
+                libpulse0 \
+            && apt-get clean \
+            && rm -rf /var/lib/apt/lists/*
 
 # Download Proton GE
 RUN         curl -sLOJ "$(curl -s https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases/latest | grep browser_download_url | cut -d\" -f4 | grep -v aarch64 | egrep .tar.gz)"

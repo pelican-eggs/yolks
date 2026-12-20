@@ -38,7 +38,9 @@ RUN         apt-get update \
                 libncurses-dev \
                 libreadline-dev \
                 libsqlite3-dev \
-                libssl-dev
+                libssl-dev \
+            && apt-get clean \
+            && rm -rf /var/lib/apt/lists/*
 
 RUN           pip install --upgrade pip
 RUN           pip install python-forecastio tweepy unidecode mcstatus bs4 sqlalchemy geocoder valve python-valve py-cpuinfo psutil
