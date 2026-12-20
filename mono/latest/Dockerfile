@@ -1,6 +1,6 @@
 FROM        --platform=$TARGETOS/$TARGETARCH ghcr.io/parkervcp/yolks:debian
 
-LABEL       author="Torsten Widmann" maintainer="support@goover.de"
+LABEL       author="gOOvER" maintainer="info@goover.dev"
 
 RUN         apt update \
             && apt -y upgrade

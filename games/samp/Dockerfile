@@ -1,18 +1,40 @@
-FROM        --platform=$TARGETOS/$TARGETARCH debian:bookworm-slim
+FROM        --platform=$TARGETOS/$TARGETARCH debian:trixie-slim
 
-LABEL       author="QuintenQVD" maintainer="josdekurk@gmail.com"
+LABEL       org.opencontainers.image.authors="QuintenQVD <josdekurk@gmail.com>" \
+            org.opencontainers.image.description="SA-MP dedicated server image for Pelican Eggs" \
+            org.opencontainers.image.source="https://github.com/pelican-eggs/yolks" \
+            org.opencontainers.image.licenses=MIT
 
-RUN         apt update \
-            && apt -y upgrade
+## Update base packages and install dependencies
+ENV         DEBIAN_FRONTEND=noninteractive
 RUN         dpkg --add-architecture i386 \
-            && apt update \
-            && apt upgrade -y \
-            && apt install -y libstdc++6 lib32stdc++6 tar wget curl iproute2 openssl fontconfig dirmngr ca-certificates dnsutils tzdata zip tini \
-            && apt install -y libtbb12:i386 libtbb-dev:i386 libicu-dev:i386 zlib1g:i386 libatomic1:i386 \
+            && apt-get update \
+            && apt-get upgrade -y \
+            && apt-get install -y \
+                ca-certificates \
+                curl \
+                dirmngr \
+                dnsutils \
+                fontconfig \
+                iproute2 \
+                openssl \
+                tar \
+                tini \
+                tzdata \
+                wget \
+                zip \
+                zlib1g:i386 \
+                lib32stdc++6 \
+                libatomic1:i386 \
+                libicu-dev:i386 \
+                libstdc++6 \
+                libtbb-dev:i386 \
+                libtbb12:i386 \
+            && apt-get clean \
+            && rm -rf /var/lib/apt/lists/* \
             && useradd -d /home/container -m container
 
 RUN         mkdir -p /run/systemd && echo 'docker' > /run/systemd/container
-RUN         rm -rf /var/lib/apt/lists/*
 
             # Temp fix for things that still need libssl1.1 32 bit
             # + libmysqlclient.so.18 (32 bit) for the pBlueG MySQL plugin (mysql.so R39-R41, non-static build)

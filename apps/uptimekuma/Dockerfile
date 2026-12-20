@@ -1,6 +1,6 @@
 FROM        --platform=$TARGETOS/$TARGETARCH node:22-alpine
 
-LABEL       author="Torsten Widmann" maintainer="info@goover.de"
+LABEL       author="gOOvER" maintainer="info@goover.dev"
 LABEL       org.opencontainers.image.source="https://github.com/gOOvER/own-pterodactyl-images"
 LABEL       org.opencontainers.image.licenses=MIT
 

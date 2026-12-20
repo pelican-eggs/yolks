@@ -3,7 +3,7 @@
 # ----------------------------------
 FROM    --platform=$TARGETOS/$TARGETARCH node:16-bookworm
 
-LABEL   author="goover" maintainer="info@goover.de"
+LABEL   author="goover" maintainer="info@goover.dev"
 
 ENV     DEBIAN_FRONTEND=noninteractive
 

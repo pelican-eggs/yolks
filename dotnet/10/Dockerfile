@@ -1,6 +1,6 @@
 FROM        --platform=$TARGETOS/$TARGETARCH ghcr.io/parkervcp/yolks:debian
 
-LABEL       author="Torsten Widmann" maintainer="info@goover.de"
+LABEL       author="gOOvER" maintainer="info@goover.dev"
 
 ENV         DEBIAN_FRONTEND=noninteractive
 

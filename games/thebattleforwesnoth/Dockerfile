@@ -1,14 +1,51 @@
-FROM        --platform=$TARGETOS/$TARGETARCH debian:bookworm-slim
+FROM        --platform=$TARGETOS/$TARGETARCH debian:trixie-slim
 
-LABEL author="Michael Parker" maintainer="parker@pelican.dev"
+LABEL       org.opencontainers.image.authors="Michael Parker <parker@pelican.dev>" \
+    org.opencontainers.image.description="The Battle for Wesnoth server image for Pelican Eggs" \
+    org.opencontainers.image.source="https://github.com/pelican-eggs/yolks" \
+    org.opencontainers.image.licenses=MIT
 
-## update base packages
-RUN apt update && apt upgrade -y
-
-## install dependencies
-RUN   apt install -y gcc g++ libgcc1 libc++-dev gdb libc6 git tar zip unzip libssl-dev tini iproute2 \ 
-      libboost-filesystem-dev libboost-iostreams-dev libboost-locale-dev libboost-random-dev libboost-regex-dev libboost-program-options-dev libboost-system-dev libboost-coroutine-dev libboost-graph-dev \
-      libsdl2-dev libcurl4-openssl-dev libcairo2-dev libvorbis-dev libbz2-dev zlib1g-dev libssl-dev libcrypto++-dev openssl cmake libsdl2-image-dev libsdl2-mixer-dev libsdl-pango-dev
+## Update base packages and install dependencies
+ENV         DEBIAN_FRONTEND=noninteractive
+RUN         apt-get update \
+    && apt-get upgrade -y \
+    && apt-get install -y \
+    cmake \
+    g++ \
+    gcc \
+    gdb \
+    git \
+    iproute2 \
+    openssl \
+    tar \
+    tini \
+    unzip \
+    zip \
+    zlib1g-dev \
+    libboost-coroutine-dev \
+    libboost-filesystem-dev \
+    libboost-graph-dev \
+    libboost-iostreams-dev \
+    libboost-locale-dev \
+    libboost-program-options-dev \
+    libboost-random-dev \
+    libboost-regex-dev \
+    libboost-system-dev \
+    libbz2-dev \
+    libc++-dev \
+    libc6 \
+    libcairo2-dev \
+    libcrypto++-dev \
+    libcurl4-openssl-dev \
+    libgcc-s1 \
+    libsdl-pango-dev \
+    libsdl2-dev \
+    libsdl2-image-dev \
+    libsdl2-mixer-dev \
+    libssl-dev \
+    libvorbis-dev \
+            && apt-get clean \
+            && rm -rf /var/lib/apt/lists/*
 
 
 ## add container user

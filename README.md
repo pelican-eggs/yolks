@@ -340,8 +340,6 @@ is tagged correctly.
 ### [Voice](/voice)
 * [`Mumble`](/voice/mumble)
   * `ghcr.io/pelican-eggs/yolks:voice_mumble`
-* [`TeaSpeak`](/voice/teaspeak)
-  * `ghcr.io/pelican-eggs/yolks:voice_teaspeak`
 
 ### [Wine](/wine)
 

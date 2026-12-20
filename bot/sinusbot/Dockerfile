@@ -1,16 +1,55 @@
-FROM        --platform=$TARGETOS/$TARGETARCH debian:bookworm-slim
+FROM        --platform=$TARGETOS/$TARGETARCH debian:trixie-slim
 
-LABEL       org.opencontainers.image.authors="i2007@damw.eu"
-LABEL       version="1.0"
+LABEL       org.opencontainers.image.authors="i2007@damw.eu" \
+            org.opencontainers.image.description="SinusBot image for Pelican Eggs" \
+            org.opencontainers.image.source="https://github.com/pelican-eggs/yolks" \
+            org.opencontainers.image.licenses=MIT
 
+## Update base packages and install dependencies
 ENV         DEBIAN_FRONTEND=noninteractive
-
-# Install Dependencies
-RUN         apt update \
-            && apt upgrade -y \
-            && apt install -y ca-certificates less locales pulseaudio python3 python3-pip sudo x11vnc x11-xkb-utils xvfb iproute2 ffmpeg curl liblcms2-2 libatomic1 libxcb-xinerama0 \
-			fontconfig libasound2 libegl1-mesa libglib2.0-0 libnss3 libpci3 libpulse0 libxcursor1 libxslt1.1 libx11-xcb1 libxkbcommon0 bzip2 libxss1 libxcomposite1 libevent-2.1-7 \
-			libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-xkb1 libxkbcommon-x11-0 tini \
+RUN         apt-get update \
+            && apt-get upgrade -y \
+            && apt-get install -y \
+                bzip2 \
+                ca-certificates \
+                curl \
+                ffmpeg \
+                fontconfig \
+                iproute2 \
+                less \
+                locales \
+                pulseaudio \
+                python3 \
+                python3-pip \
+                sudo \
+                tini \
+                x11-xkb-utils \
+                x11vnc \
+                xvfb \
+                libasound2t64 \
+                libatomic1 \
+                libegl1 \
+                libevent-2.1-7t64 \
+                libglib2.0-0t64 \
+                liblcms2-2 \
+                libnss3 \
+                libpci3 \
+                libpulse0 \
+                libx11-xcb1 \
+                libxcb-icccm4 \
+                libxcb-image0 \
+                libxcb-keysyms1 \
+                libxcb-render-util0 \
+                libxcb-xinerama0 \
+                libxcb-xkb1 \
+                libxcomposite1 \
+                libxcursor1 \
+                libxkbcommon-x11-0 \
+                libxkbcommon0 \
+                libxslt1.1 \
+                libxss1 \
+            && apt-get clean \
+            && rm -rf /var/lib/apt/lists/* \
             && useradd -m -d /home/container container
 #RUN         python3 -m pip install requests
 
