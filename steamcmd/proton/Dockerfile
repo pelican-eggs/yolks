@@ -3,43 +3,49 @@
 # ---------------------------------------------
 FROM        debian:trixie-slim
 
-LABEL       author="Torsten Widmann" maintainer="info@goover.de"
+LABEL       org.opencontainers.image.authors="gOOvER <info@goover.dev>" \
+            org.opencontainers.image.description="SteamCMD Proton image for Pelican Eggs" \
+            org.opencontainers.image.source="https://github.com/pelican-eggs/yolks" \
+            org.opencontainers.image.licenses=MIT
 
-# Install required packages
-RUN         dpkg --add-architecture i386
-RUN         apt update
-RUN         apt install -y --no-install-recommends \
-                wget \
-                iproute2 \
-                gnupg2 \
-                libntlm0 \
-                winbind \
-                xvfb \
-                xauth \
-                libncurses-dev:i386 \
-                libncurses6 \
-                dbus \
-                libgdiplus \
-                lib32gcc-s1 \
-                libc6
-RUN         apt install -y \
+## Update base packages and install dependencies
+ENV         DEBIAN_FRONTEND=noninteractive
+RUN         dpkg --add-architecture i386 \
+            && apt-get update \
+            && apt-get upgrade -y \
+            && apt-get install -y --no-install-recommends \
                 alsa-tools \
-                libpulse0 \
-                pulseaudio \
-                libpulse-dev \
-                libasound2-dev \
-                libao-common \
-                gnutls-bin \
-                gnupg \
-                locales \
+                ca-certificates \
                 cabextract \
                 curl \
+                dbus \
+                file \
+                gnupg \
+                gnupg2 \
+                gnutls-bin \
+                iproute2 \
+                jq \
+                locales \
+                pipx \
+                pulseaudio \
                 python3 \
                 python3-pip \
                 python3-setuptools \
                 tini \
-                file \
-                pipx
+                wget \
+                winbind \
+                xauth \
+                xvfb \
+                lib32gcc-s1 \
+                libao-common \
+                libasound2-dev \
+                libc6 \
+                libgdiplus \
+                libncurses-dev:i386 \
+                libncurses6 \
+                libntlm0 \
+                libpulse-dev \
+                libpulse0
 
 # Download Proton GE
 RUN         curl -sLOJ "$(curl -s https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases/latest | grep browser_download_url | cut -d\" -f4 | grep -v aarch64 | egrep .tar.gz)"
@@ -59,11 +65,19 @@ RUN         pipx install protontricks
 RUN	        wget -q -O /usr/sbin/winetricks https://raw.githubusercontent.com/pelican-eggs/winetricks/master/src/winetricks \
             && chmod +x /usr/sbin/winetricks
 
-# Install rcon
-RUN         cd /tmp/ \
-            && curl -sSL https://github.com/gorcon/rcon-cli/releases/download/v0.10.3/rcon-0.10.3-amd64_linux.tar.gz > rcon.tar.gz \
-            && tar xvf rcon.tar.gz \
-            && mv rcon-0.10.3-amd64_linux/rcon /usr/local/bin/
+## install rcon (download latest release from GitHub)
+RUN         cd /tmp/; \
+            TAG=$(curl -sSL https://api.github.com/repos/gorcon/rcon-cli/releases/latest | jq -r ".tag_name // empty"); \
+            TAG="${TAG:-v0.10.3}"; \
+            V=${TAG#v}; \
+            URL="https://github.com/gorcon/rcon-cli/releases/download/${TAG}/rcon-${V}-amd64_linux.tar.gz"; \
+            echo "Downloading rcon from ${URL}"; \
+            curl --fail -L "$URL" -o rcon.tar.gz; \
+            tar xzf rcon.tar.gz; \
+            mv rcon-${V}-amd64_linux/rcon /usr/local/bin/; \
+            chmod +x /usr/local/bin/rcon; \
+            ln -sf /usr/local/bin/rcon /usr/local/bin/rcon-cli; \
+            rm -rf /tmp/*
             
 # Setup user and working directory
 RUN         useradd -m -d /home/container -s /bin/bash container

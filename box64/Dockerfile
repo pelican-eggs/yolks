@@ -1,17 +1,58 @@
-FROM        --platform=$TARGETOS/$TARGETARCH debian:bookworm-slim
+FROM        --platform=$TARGETOS/$TARGETARCH debian:trixie-slim
 
-LABEL       author="QuintenQVD" maintainer="josdekurk@gmail.com"
+LABEL       org.opencontainers.image.authors="QuintenQVD <josdekurk@gmail.com>" \
+            org.opencontainers.image.description="Box64 ARM64 image for Pelican Eggs" \
+            org.opencontainers.image.source="https://github.com/pelican-eggs/yolks" \
+            org.opencontainers.image.licenses=MIT
 
-ENV     DEBIAN_FRONTEND=noninteractive
-
-## Update base packages
-RUN          apt update \
-             && apt upgrade -y
-
-## Install dependencies
-RUN          apt install -y libc++-dev libc6 git wget curl tar zip unzip binutils xz-utils liblzo2-2 cabextract iproute2 net-tools libatomic1 libsdl1.2debian libsdl2-2.0-0 \
-             libfontconfig libicu72 icu-devtools libunwind8 libssl-dev sqlite3 libsqlite3-dev libmariadb-dev libmariadb-dev-compat libduktape207 locales ffmpeg gnupg2 apt-transport-https software-properties-common ca-certificates \
-             libz3-dev rapidjson-dev tzdata libevent-dev libzip4 libsdl2-mixer-2.0-0 libsdl2-image-2.0-0 build-essential cmake libgdiplus libstdc++6
+## Update base packages and install dependencies
+ENV         DEBIAN_FRONTEND=noninteractive
+RUN         apt-get update \
+            && apt-get upgrade -y \
+            && apt-get install -y \
+                apt-transport-https \
+                binutils \
+                build-essential \
+                ca-certificates \
+                cabextract \
+                cmake \
+                curl \
+                ffmpeg \
+                git \
+                gnupg2 \
+                icu-devtools \
+                iproute2 \
+                locales \
+                net-tools \
+                rapidjson-dev \
+                sqlite3 \
+                tar \
+                tzdata \
+                unzip \
+                wget \
+                xz-utils \
+                zip \
+                libatomic1 \
+                libc++-dev \
+                libc6 \
+                libduktape207 \
+                libevent-dev \
+                libfontconfig \
+                libgdiplus \
+                libicu76 \
+                liblzo2-2 \
+                libmariadb-dev \
+                libmariadb-dev-compat \
+                libsdl1.2debian \
+                libsdl2-2.0-0 \
+                libsdl2-image-2.0-0 \
+                libsdl2-mixer-2.0-0 \
+                libsqlite3-dev \
+                libssl-dev \
+                libstdc++6 \
+                libunwind8 \
+                libz3-dev \
+                libzip5
 			 
 ## Configure locale
 RUN          update-locale lang=en_US.UTF-8 \

@@ -1,16 +1,20 @@
-FROM    --platform=$TARGETOS/$TARGETARCH debian:bookworm
+FROM    --platform=$TARGETOS/$TARGETARCH debian:trixie
 
-LABEL   author="Michael Parker" maintainer="parker@pelican.dev"
+LABEL       org.opencontainers.image.authors="Michael Parker <parker@pelican.dev>" \
+            org.opencontainers.image.description="Parkertron bot image for Pelican Eggs" \
+            org.opencontainers.image.source="https://github.com/pelican-eggs/yolks" \
+            org.opencontainers.image.licenses=MIT
 
-ENV     DEBIAN_FRONTEND=noninteractive
-
-RUN     apt update -y \
-        # general packages
-     && apt install -y iproute2 ca-certificates \
-        # additional packages for tesseract and eng lang support
-        libtesseract-dev tesseract-ocr-eng \
-        # add container user to run application
-     && useradd -m -d /home/container container
+## Update base packages and install dependencies
+ENV         DEBIAN_FRONTEND=noninteractive
+RUN         apt-get update \
+            && apt-get upgrade -y \
+            && apt-get install -y \
+                ca-certificates \
+                iproute2 \
+                tesseract-ocr-eng \
+                libtesseract-dev \
+            && useradd -m -d /home/container container
 
 USER    container
 ENV     USER=container HOME=/home/container

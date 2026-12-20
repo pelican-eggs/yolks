@@ -1,32 +1,32 @@
-FROM        --platform=$TARGETOS/$TARGETARCH debian:bookworm-slim
+FROM        --platform=$TARGETOS/$TARGETARCH debian:trixie-slim
 
-LABEL       author="David Wolfe (Red-Thirten)" maintainer="red_thirten@yahoo.com"
-
-LABEL       org.opencontainers.image.source="https://github.com/pelican-eggs/yolks"
-LABEL       org.opencontainers.image.licenses=MIT
+LABEL       org.opencontainers.image.authors="David Wolfe (Red-Thirten) <red_thirten@yahoo.com>" \
+            org.opencontainers.image.description="DayZ dedicated server image for Pelican Eggs" \
+            org.opencontainers.image.source="https://github.com/pelican-eggs/yolks" \
+            org.opencontainers.image.licenses=MIT
 
 ## Update base packages and install dependencies
 ENV         DEBIAN_FRONTEND=noninteractive
 RUN         dpkg --add-architecture i386 \
-            && apt update \
-            && apt upgrade -y \
-            && apt install -y \
-                curl \
-                tzdata \
-                locales \
-                iproute2 \
-                gettext-base \
+            && apt-get update \
+            && apt-get upgrade -y \
+            && apt-get install -y \
                 ca-certificates \
-                libssl-dev \
+                curl \
+                gettext-base \
+                iproute2 \
+                locales \
+                tini \
+                tzdata \
                 lib32gcc-s1 \
-                libsdl2-2.0-0 \
-                libsdl2-2.0-0:i386 \
-                libstdc++6 \
-                libstdc++6:i386 \
                 lib32stdc++6 \
                 libcap2 \
                 libnss-wrapper \
-                tini
+                libsdl2-2.0-0 \
+                libsdl2-2.0-0:i386 \
+                libssl-dev \
+                libstdc++6 \
+                libstdc++6:i386
 
 ## install rcon client (bercon)
 RUN         cd /tmp/ \

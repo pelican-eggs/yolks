@@ -1,9 +1,25 @@
-FROM        --platform=$TARGETOS/$TARGETARCH python:3.13-slim-bookworm
+FROM        --platform=$TARGETOS/$TARGETARCH python:3.13-slim-trixie
 
-LABEL       author="Michael Parker" maintainer="parker@pelican.dev"
+LABEL       org.opencontainers.image.authors="Michael Parker <parker@pelican.dev>" \
+            org.opencontainers.image.description="Python 3.13 image for Pelican Eggs" \
+            org.opencontainers.image.source="https://github.com/pelican-eggs/yolks" \
+            org.opencontainers.image.licenses=MIT
 
-RUN         apt update \
-            && apt -y install git gcc g++ ca-certificates dnsutils curl iproute2 ffmpeg procps tini \
+## Update base packages and install dependencies
+ENV         DEBIAN_FRONTEND=noninteractive
+RUN         apt-get update \
+            && apt-get upgrade -y \
+            && apt-get install -y \
+                ca-certificates \
+                curl \
+                dnsutils \
+                ffmpeg \
+                g++ \
+                gcc \
+                git \
+                iproute2 \
+                procps \
+                tini \
             && useradd -m -d /home/container container
 
 USER        container

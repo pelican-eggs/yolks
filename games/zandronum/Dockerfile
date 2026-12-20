@@ -1,12 +1,19 @@
-FROM --platform=$TARGETOS/$TARGETARCH debian:bookworm-slim
+FROM --platform=$TARGETOS/$TARGETARCH debian:trixie-slim
 
-RUN apt update && \
-    apt upgrade -y && \
-    apt install -y \
-        tini \
-        wget \
-        libsdl1.2debian \
-        libsdl2-2.0-0 
+LABEL       org.opencontainers.image.authors="Pelican Eggs" \
+            org.opencontainers.image.description="Zandronum dedicated server image for Pelican Eggs" \
+            org.opencontainers.image.source="https://github.com/pelican-eggs/yolks" \
+            org.opencontainers.image.licenses=MIT
+
+## Update base packages and install dependencies
+ENV         DEBIAN_FRONTEND=noninteractive
+RUN         apt-get update \
+            && apt-get upgrade -y \
+            && apt-get install -y \
+                tini \
+                wget \
+                libsdl1.2debian \
+                libsdl2-2.0-0
 
 RUN wget https://snapshot.debian.org/archive/debian/20190501T215844Z/pool/main/g/glibc/multiarch-support_2.28-10_amd64.deb && \
     wget https://snapshot.debian.org/archive/debian/20141009T042436Z/pool/main/libj/libjpeg8/libjpeg8_8d1-2_amd64.deb && \

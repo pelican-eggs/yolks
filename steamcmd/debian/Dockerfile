@@ -1,21 +1,22 @@
-FROM        --platform=$TARGETOS/$TARGETARCH debian:bookworm-slim
+FROM        --platform=$TARGETOS/$TARGETARCH debian:trixie-slim
 
-LABEL       author="Matthew Penner" maintainer="matthew@pterodactyl.io"
+LABEL       org.opencontainers.image.authors="Matthew Penner <matthew@pterodactyl.io>" \
+            org.opencontainers.image.description="SteamCMD Debian image for Pelican Eggs" \
+            org.opencontainers.image.source="https://github.com/pelican-eggs/yolks" \
+            org.opencontainers.image.licenses=MIT
 
-LABEL       org.opencontainers.image.source="https://github.com/pelican-eggs/yolks"
-LABEL       org.opencontainers.image.licenses=MIT
-
+## Update base packages and install dependencies
 ENV         DEBIAN_FRONTEND=noninteractive
-
 RUN         dpkg --add-architecture i386 \
-            && apt update \
-            && apt upgrade -y \
-            && apt install -y \
+            && apt-get update \
+            && apt-get upgrade -y \
+            && apt-get install -y \
                 curl \
                 g++ \
                 gcc \
                 gdb \
                 iproute2 \
+                jq \
                 locales \
                 net-tools \
                 netcat-traditional \
@@ -29,24 +30,31 @@ RUN         dpkg --add-architecture i386 \
                 lib32stdc++6 \
                 lib32tinfo6 \
                 lib32z1 \
-                libcurl3-gnutls:i386 \
+                libcurl3t64-gnutls:i386 \
                 libcurl4-gnutls-dev:i386 \
-                libcurl4:i386 \
+                libcurl4t64:i386 \
                 libfontconfig1 \
-                libgcc-11-dev \
                 libgcc-12-dev \
-                libncurses5:i386 \
+                libncurses6:i386 \
                 libsdl1.2debian \
                 libsdl2-2.0-0 \
                 libsdl2-2.0-0:i386 \
                 libssl-dev:i386 \
                 libtinfo6:i386
 
-# Install rcon
-RUN         cd /tmp/ \
-            && curl -sSL https://github.com/gorcon/rcon-cli/releases/download/v0.10.3/rcon-0.10.3-amd64_linux.tar.gz > rcon.tar.gz \
-            && tar xvf rcon.tar.gz \
-            && mv rcon-0.10.3-amd64_linux/rcon /usr/local/bin/
+## install rcon (download latest release from GitHub)
+RUN         cd /tmp/; \
+            TAG=$(curl -sSL https://api.github.com/repos/gorcon/rcon-cli/releases/latest | jq -r ".tag_name // empty"); \
+            TAG="${TAG:-v0.10.3}"; \
+            V=${TAG#v}; \
+            URL="https://github.com/gorcon/rcon-cli/releases/download/${TAG}/rcon-${V}-amd64_linux.tar.gz"; \
+            echo "Downloading rcon from ${URL}"; \
+            curl --fail -L "$URL" -o rcon.tar.gz; \
+            tar xzf rcon.tar.gz; \
+            mv rcon-${V}-amd64_linux/rcon /usr/local/bin/; \
+            chmod +x /usr/local/bin/rcon; \
+            ln -sf /usr/local/bin/rcon /usr/local/bin/rcon-cli; \
+            rm -rf /tmp/*
 
 
 # Temp fix for things that still need libssl1.1
