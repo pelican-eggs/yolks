@@ -17,7 +17,7 @@ RUN         apt-get update \
                 netcat-openbsd \
                 tini \
                 tzdata \
-            && (apt-get install -y --no-install-recommends postgresql-${POSTGRES_VERSION}-postgis-3 || apt-get install -y --no-install-recommends postgresql-17-postgis-3 || true) \
+            && (apt-get install -y --no-install-recommends "postgresql-${POSTGRES_VERSION}-postgis-3" || true) \
             && apt-get clean \
             && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
