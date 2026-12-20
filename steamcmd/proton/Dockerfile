@@ -68,18 +68,18 @@ RUN	        wget -q -O /usr/sbin/winetricks https://raw.githubusercontent.com/pe
             && chmod +x /usr/sbin/winetricks
 
 ## install rcon (download latest release from GitHub)
-RUN         cd /tmp/; \
-            TAG=$(curl -sSL https://api.github.com/repos/gorcon/rcon-cli/releases/latest | jq -r ".tag_name // empty"); \
-            TAG="${TAG:-v0.10.3}"; \
-            V=${TAG#v}; \
-            URL="https://github.com/gorcon/rcon-cli/releases/download/${TAG}/rcon-${V}-amd64_linux.tar.gz"; \
-            echo "Downloading rcon from ${URL}"; \
-            curl --fail -L "$URL" -o rcon.tar.gz; \
-            tar xzf rcon.tar.gz; \
-            mv rcon-${V}-amd64_linux/rcon /usr/local/bin/; \
-            chmod +x /usr/local/bin/rcon; \
-            ln -sf /usr/local/bin/rcon /usr/local/bin/rcon-cli; \
-            rm -rf /tmp/*
+RUN         cd /tmp/ \
+            && TAG=$(curl -sSL https://api.github.com/repos/gorcon/rcon-cli/releases/latest | jq -r ".tag_name // empty" || true) \
+            && TAG="${TAG:-v0.10.3}" \
+            && V="${TAG#v}" \
+            && URL="https://github.com/gorcon/rcon-cli/releases/download/${TAG}/rcon-${V}-amd64_linux.tar.gz" \
+            && echo "Downloading rcon from ${URL}" \
+            && curl --fail -L "${URL}" -o rcon.tar.gz \
+            && tar xzf rcon.tar.gz \
+            && mv "rcon-${V}-amd64_linux/rcon" /usr/local/bin/ \
+            && chmod +x /usr/local/bin/rcon \
+            && ln -sf /usr/local/bin/rcon /usr/local/bin/rcon-cli \
+            && rm -rf /tmp/*
             
 # Setup user and working directory
 RUN         useradd -m -d /home/container -s /bin/bash container
