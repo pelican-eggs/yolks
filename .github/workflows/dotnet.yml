@@ -75,6 +75,7 @@ jobs:
           push: true
           network: host
           provenance: false
+          no-cache: ${{ github.event_name == 'schedule' }}
           tags: ghcr.io/${{ steps.lower-repo.outputs.repository }}/yolks:dotnet_${{ matrix.tag }}-${{ steps.prep.outputs.platform_tag }}
           cache-from: type=gha,scope=dotnet-${{ matrix.tag }}-${{ steps.prep.outputs.platform_tag }}
           cache-to: type=gha,mode=max,scope=dotnet-${{ matrix.tag }}-${{ steps.prep.outputs.platform_tag }}

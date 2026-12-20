@@ -8,7 +8,7 @@ LABEL       org.opencontainers.image.authors="gOOvER <info@goover.dev>" \
 
 ## Update base packages and install dependencies
 ENV         DEBIAN_FRONTEND=noninteractive \
-            GLIBC_TUNABLES=glibc.pthread.rseq=1
+            GLIBC_TUNABLES=glibc.pthread.rseq=0
 RUN         apt-get update \
             && apt-get upgrade -y \
             && apt-get install -y --no-install-recommends \

@@ -2,6 +2,8 @@ ARG         POSTGRES_VERSION=18
 ARG         POSTGRES_BASE=postgres:${POSTGRES_VERSION}-trixie
 FROM        --platform=$TARGETOS/$TARGETARCH ${POSTGRES_BASE}
 
+ARG         POSTGRES_VERSION=18
+
 LABEL       org.opencontainers.image.authors="gOOvER <info@goover.dev>" \
             org.opencontainers.image.description="PostgreSQL database image for Pelican Eggs" \
             org.opencontainers.image.source="https://github.com/pelican-eggs/yolks" \
