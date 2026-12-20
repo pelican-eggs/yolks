@@ -35,6 +35,7 @@ jobs:
           - 8
           - 9
           - '10'
+          - '11'
         platform:
           - linux/amd64
           - linux/arm64
@@ -67,7 +68,9 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: ./dotnet
-          file: ./dotnet/${{ matrix.tag }}/Dockerfile
+          file: ./dotnet/Dockerfile
+          build-args: |
+            DOTNET_CHANNEL=${{ contains(format('{0}', matrix.tag), '.') && matrix.tag || format('{0}.0', matrix.tag) }}
           platforms: ${{ matrix.platform }}
           push: true
           network: host
@@ -92,6 +95,7 @@ jobs:
           - 8
           - 9
           - '10'
+          - '11'
 
     steps:
       - id: lower-repo

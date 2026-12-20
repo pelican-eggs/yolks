@@ -85,34 +85,40 @@ is tagged correctly.
 
 ### [dotNet](/dotnet)
 
-* [`dotnet2.1`](/dotnet/2.1)
+* [`dotnet2.1`](/dotnet)
   * `ghcr.io/pelican-eggs/yolks:dotnet_2.1`
-* [`dotnet3.1`](/dotnet/3.1)
+* [`dotnet3.1`](/dotnet)
   * `ghcr.io/pelican-eggs/yolks:dotnet_3.1`
-* [`dotnet5.0`](/dotnet/5)
+* [`dotnet5.0`](/dotnet)
   * `ghcr.io/pelican-eggs/yolks:dotnet_5`
-* [`dotnet6.0`](/dotnet/6)
+* [`dotnet6.0`](/dotnet)
   * `ghcr.io/pelican-eggs/yolks:dotnet_6`
-* [`dotnet7.0`](/dotnet/7)
+* [`dotnet7.0`](/dotnet)
   * `ghcr.io/pelican-eggs/yolks:dotnet_7`
-* [`dotnet8.0`](/dotnet/8)
+* [`dotnet8.0`](/dotnet)
   * `ghcr.io/pelican-eggs/yolks:dotnet_8`
-* [`dotnet9.0`](/dotnet/9)
+* [`dotnet9.0`](/dotnet)
   * `ghcr.io/pelican-eggs/yolks:dotnet_9`
-* [`dotnet10.0`](/dotnet/10)
-  * `ghcr.io/pelican-eggs/yolks:dotnet_10`  
+* [`dotnet10.0`](/dotnet)
+  * `ghcr.io/pelican-eggs/yolks:dotnet_10`
+* [`dotnet11.0`](/dotnet)
+  * `ghcr.io/pelican-eggs/yolks:dotnet_11`
 
 ### [Elixir](/elixir)
 
-* [`elixir 1.12`](/elixir/1.12)
-  * `ghcr.io/pelican-eggsp/yolks:elixir_1.12`
-* [`elixir 1.13`](/elixir/1.13)
-  * `ghcr.io/pelican-eggs/yolks:elixir_1.13`
-* [`elixir 1.14`](/elixir/1.14)
+* [`elixir 1.14`](/elixir)
   * `ghcr.io/pelican-eggs/yolks:elixir_1.14`
-* [`elixir 1.15`](/elixir/1.12)
-  * `ghcr.io/pelican-eggs/yolks:elixir_1.15`
-* [`elixir latest`](/elixir/latest)
+* [`elixir 1.16`](/elixir)
+  * `ghcr.io/pelican-eggs/yolks:elixir_1.16`
+* [`elixir 1.17`](/elixir)
+  * `ghcr.io/pelican-eggs/yolks:elixir_1.17`
+* [`elixir 1.18`](/elixir)
+  * `ghcr.io/pelican-eggs/yolks:elixir_1.18`
+* [`elixir 1.19`](/elixir)
+  * `ghcr.io/pelican-eggs/yolks:elixir_1.19`
+* [`elixir 1.20`](/elixir)
+  * `ghcr.io/pelican-eggs/yolks:elixir_1.20`
+* [`elixir latest`](/elixir)
   * `ghcr.io/pelican-eggs/yolks:elixir_latest`
 
 ### [Erlang](/erlang)
@@ -276,22 +282,24 @@ is tagged correctly.
 
 ### [Python](/python)
 
-* [`python3.7`](/python/3.7)
+* [`python3.7`](/python)
   * `ghcr.io/pelican-eggs/yolks:python_3.7`
-* [`python3.8`](/python/3.8)
+* [`python3.8`](/python)
   * `ghcr.io/pelican-eggs/yolks:python_3.8`
-* [`python3.9`](/python/3.9)
+* [`python3.9`](/python)
   * `ghcr.io/pelican-eggs/yolks:python_3.9`
-* [`python3.10`](/python/3.10)
+* [`python3.10`](/python)
   * `ghcr.io/pelican-eggs/yolks:python_3.10`
-* [`python3.11`](/python/3.11)
+* [`python3.11`](/python)
   * `ghcr.io/pelican-eggs/yolks:python_3.11`
-* [`python3.12`](/python/3.12)
+* [`python3.12`](/python)
   * `ghcr.io/pelican-eggs/yolks:python_3.12`
-* [`python3.13`](/python/3.13)
+* [`python3.13`](/python)
   * `ghcr.io/pelican-eggs/yolks:python_3.13`
-* [`python3.14`](/python/3.14)
+* [`python3.14`](/python)
   * `ghcr.io/pelican-eggs/yolks:python_3.14`
+* [`python3.15`](/python)
+  * `ghcr.io/pelican-eggs/yolks:python_3.15`
 
 ### [Redis](/redis)
 

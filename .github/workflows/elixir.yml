@@ -27,11 +27,12 @@ jobs:
       fail-fast: false
       matrix:
         tag:
-          # EOL (archived Debian repos)
-          # - '1.15'
           - '1.14'
-          # - '1.13'
-          # - '1.12'
+          - '1.16'
+          - '1.17'
+          - '1.18'
+          - '1.19'
+          - '1.20'
           - latest
         platform:
           - linux/amd64
@@ -65,7 +66,9 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: ./elixir
-          file: ./elixir/${{ matrix.tag }}/Dockerfile
+          file: ./elixir/Dockerfile
+          build-args: |
+            ELIXIR_BASE=${{ matrix.tag == 'latest' && 'elixir:slim' || format('elixir:{0}-slim', matrix.tag) }}
           platforms: ${{ matrix.platform }}
           push: true
           network: host
@@ -82,11 +85,12 @@ jobs:
       fail-fast: false
       matrix:
         tag:
-          # EOL (archived Debian repos)
-          # - '1.15'
           - '1.14'
-          # - '1.13'
-          # - '1.12'
+          - '1.16'
+          - '1.17'
+          - '1.18'
+          - '1.19'
+          - '1.20'
           - latest
 
     steps:

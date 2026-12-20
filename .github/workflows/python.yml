@@ -37,6 +37,7 @@ jobs:
           - '3.12'
           - '3.13'
           - '3.14'
+          - '3.15'
         platform:
           - linux/amd64
           - linux/arm64
@@ -69,7 +70,9 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: ./python
-          file: ./python/${{ matrix.tag }}/Dockerfile
+          file: ./python/Dockerfile
+          build-args: |
+            PYTHON_BASE=${{ (matrix.tag == '3.7' || matrix.tag == '3.8') && format('python:{0}-slim-bookworm', matrix.tag) || format('python:{0}-slim-trixie', matrix.tag) }}
           platforms: ${{ matrix.platform }}
           push: true
           network: host
@@ -96,6 +99,7 @@ jobs:
           - '3.12'
           - '3.13'
           - '3.14'
+          - '3.15'
 
     steps:
       - id: lower-repo
