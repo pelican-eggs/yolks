@@ -30,7 +30,8 @@ jobs:
           - parkertron
           - red
           - sinusbot
-          - bastion
+          # Broken upstream NodeSource/npm@latest on Ubuntu Jammy
+          # - bastion
         platform:
           - linux/amd64
           - linux/arm64
@@ -83,7 +84,8 @@ jobs:
           - parkertron
           - red
           - sinusbot
-          - bastion
+          # Broken upstream NodeSource/npm@latest on Ubuntu Jammy
+          # - bastion
 
     steps:
       - id: lower-repo

@@ -27,10 +27,11 @@ jobs:
       fail-fast: false
       matrix:
         tag:
-          - '1.15'
+          # EOL (archived Debian repos)
+          # - '1.15'
           - '1.14'
-          - '1.13'
-          - '1.12'
+          # - '1.13'
+          # - '1.12'
           - latest
         platform:
           - linux/amd64
@@ -81,10 +82,11 @@ jobs:
       fail-fast: false
       matrix:
         tag:
-          - '1.15'
+          # EOL (archived Debian repos)
+          # - '1.15'
           - '1.14'
-          - '1.13'
-          - '1.12'
+          # - '1.13'
+          # - '1.12'
           - latest
 
     steps:

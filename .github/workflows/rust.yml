@@ -27,8 +27,9 @@ jobs:
       fail-fast: false
       matrix:
         tag:
-          - '1.56'
-          - '1.60'
+          # EOL (Debian 11 archived)
+          # - '1.56'
+          # - '1.60'
           - 'latest'
         platform:
           - linux/amd64
@@ -79,8 +80,9 @@ jobs:
       fail-fast: false
       matrix:
         tag:
-          - '1.56'
-          - '1.60'
+          # EOL (Debian 11 archived)
+          # - '1.56'
+          # - '1.60'
           - 'latest'
 
     steps:

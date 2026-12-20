@@ -27,7 +27,8 @@ jobs:
       fail-fast: false
       matrix:
         tag:
-          - '2.7'
+          # EOL (Debian 10 archived)
+          # - '2.7'
           - '3.7'
           - '3.8'
           - '3.9'
@@ -85,7 +86,8 @@ jobs:
       fail-fast: false
       matrix:
         tag:
-          - '2.7'
+          # EOL (Debian 10 archived)
+          # - '2.7'
           - '3.7'
           - '3.8'
           - '3.9'
