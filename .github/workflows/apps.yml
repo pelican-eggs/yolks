@@ -20,25 +20,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: "apps:${{ matrix.app }} (${{ matrix.platform }})"
-    runs-on: ${{ matrix.runner }}
+  push:
+    name: "apps:${{ matrix.app }}"
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         app:
           - uptimekuma
-        platform:
-          - linux/amd64
-          - linux/arm64
-        include:
-          - platform: linux/amd64
-            runner: ubuntu-latest
-          - platform: linux/arm64
-            runner: ubuntu-24.04-arm
 
     steps:
       - uses: actions/checkout@v7
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
@@ -53,52 +48,15 @@ jobs:
           username: ${{ steps.lower-repo.outputs.repository }}
           password: ${{ secrets.REGISTRY_TOKEN || secrets.GITHUB_TOKEN }}
 
-      - name: Prepare platform tag
-        id: prep
-        run: echo "platform_tag=$(echo '${{ matrix.platform }}' | tr '/' '-')" >> "$GITHUB_OUTPUT"
-
       - uses: docker/build-push-action@v7
         with:
           context: ./apps/${{ matrix.app }}
           file: ./apps/${{ matrix.app }}/Dockerfile
-          platforms: ${{ matrix.platform }}
+          platforms: linux/amd64,linux/arm64
           push: true
           network: host
-          provenance: false
-          tags: ghcr.io/${{ steps.lower-repo.outputs.repository }}/apps:${{ matrix.app }}-${{ steps.prep.outputs.platform_tag }}
-          cache-from: type=gha,scope=apps-${{ matrix.app }}-${{ steps.prep.outputs.platform_tag }}
-          cache-to: type=gha,mode=max,scope=apps-${{ matrix.app }}-${{ steps.prep.outputs.platform_tag }}
-
-  merge:
-    name: "apps:${{ matrix.app }} (manifest)"
-    needs: build
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        app:
-          - uptimekuma
-
-    steps:
-      - id: lower-repo
-        name: Repository to lowercase
-        run: echo "repository=${GITHUB_REPOSITORY_OWNER@L}" >> "$GITHUB_OUTPUT"
-
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ steps.lower-repo.outputs.repository }}
-          password: ${{ secrets.REGISTRY_TOKEN || secrets.GITHUB_TOKEN }}
-
-      - name: Create and push multi-arch manifest
-        run: |
-          REPO="${{ steps.lower-repo.outputs.repository }}"
-          IMAGE="ghcr.io/${REPO}/apps:${{ matrix.app }}"
-          ARGS=(--tag "${IMAGE}")
-          if [ "${{ github.repository_owner }}" = "pelican-eggs" ]; then
-            ARGS+=(--tag "ghcr.io/parkervcp/apps:${{ matrix.app }}")
-          fi
-          docker buildx imagetools create \
-            "${ARGS[@]}" \
-            "${IMAGE}-linux-amd64" \
-            "${IMAGE}-linux-arm64"
+          tags: |
+            ghcr.io/${{ steps.lower-repo.outputs.repository }}/apps:${{ matrix.app }}
+            ${{ github.repository_owner == 'pelican-eggs' && format('ghcr.io/parkervcp/apps:{0}', matrix.app) || '' }}
+          cache-from: type=gha,scope=apps-${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=apps-${{ matrix.app }}

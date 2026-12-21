@@ -67,9 +67,9 @@ jobs:
           cache-from: type=gha,scope=games-${{ matrix.game }}
           cache-to: type=gha,mode=max,scope=games-${{ matrix.game }}
 
-  buildMultiArch:
-    name: "games:${{ matrix.game }} (${{ matrix.platform }})"
-    runs-on: ${{ matrix.runner }}
+  pushMultiArch:
+    name: "games:${{ matrix.game }}"
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
@@ -77,17 +77,12 @@ jobs:
           - minetest
           - mta
           - hytale
-        platform:
-          - linux/amd64
-          - linux/arm64
-        include:
-          - platform: linux/amd64
-            runner: ubuntu-latest
-          - platform: linux/arm64
-            runner: ubuntu-24.04-arm
 
     steps:
       - uses: actions/checkout@v7
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
@@ -102,54 +97,15 @@ jobs:
           username: ${{ steps.lower-repo.outputs.repository }}
           password: ${{ secrets.REGISTRY_TOKEN || secrets.GITHUB_TOKEN }}
 
-      - name: Prepare platform tag
-        id: prep
-        run: echo "platform_tag=$(echo '${{ matrix.platform }}' | tr '/' '-')" >> "$GITHUB_OUTPUT"
-
       - uses: docker/build-push-action@v7
         with:
           context: ./games/${{ matrix.game }}
           file: ./games/${{ matrix.game }}/Dockerfile
-          platforms: ${{ matrix.platform }}
+          platforms: linux/amd64,linux/arm64
           push: true
           network: host
-          provenance: false
-          tags: ghcr.io/${{ steps.lower-repo.outputs.repository }}/games:${{ matrix.game }}-${{ steps.prep.outputs.platform_tag }}
-          cache-from: type=gha,scope=games-${{ matrix.game }}-${{ steps.prep.outputs.platform_tag }}
-          cache-to: type=gha,mode=max,scope=games-${{ matrix.game }}-${{ steps.prep.outputs.platform_tag }}
-
-  mergeMultiArch:
-    name: "games:${{ matrix.game }} (manifest)"
-    needs: buildMultiArch
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        game:
-          - minetest
-          - mta
-          - hytale
-
-    steps:
-      - id: lower-repo
-        name: Repository to lowercase
-        run: echo "repository=${GITHUB_REPOSITORY_OWNER@L}" >> "$GITHUB_OUTPUT"
-
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ steps.lower-repo.outputs.repository }}
-          password: ${{ secrets.REGISTRY_TOKEN || secrets.GITHUB_TOKEN }}
-
-      - name: Create and push multi-arch manifest
-        run: |
-          REPO="${{ steps.lower-repo.outputs.repository }}"
-          IMAGE="ghcr.io/${REPO}/games:${{ matrix.game }}"
-          ARGS=(--tag "${IMAGE}")
-          if [ "${{ github.repository_owner }}" = "pelican-eggs" ]; then
-            ARGS+=(--tag "ghcr.io/parkervcp/games:${{ matrix.game }}")
-          fi
-          docker buildx imagetools create \
-            "${ARGS[@]}" \
-            "${IMAGE}-linux-amd64" \
-            "${IMAGE}-linux-arm64"
+          tags: |
+            ghcr.io/${{ steps.lower-repo.outputs.repository }}/games:${{ matrix.game }}
+            ${{ github.repository_owner == 'pelican-eggs' && format('ghcr.io/parkervcp/games:{0}', matrix.game) || '' }}
+          cache-from: type=gha,scope=games-${{ matrix.game }}
+          cache-to: type=gha,mode=max,scope=games-${{ matrix.game }}

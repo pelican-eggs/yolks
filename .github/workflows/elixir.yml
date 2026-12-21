@@ -20,66 +20,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: "yolks:elixir_${{ matrix.tag }} (${{ matrix.platform }})"
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        tag:
-          - '1.14'
-          - '1.16'
-          - '1.17'
-          - '1.18'
-          - '1.19'
-          - '1.20'
-          - latest
-        platform:
-          - linux/amd64
-          - linux/arm64
-        include:
-          - platform: linux/amd64
-            runner: ubuntu-latest
-          - platform: linux/arm64
-            runner: ubuntu-24.04-arm
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - id: lower-repo
-        name: Repository to lowercase
-        run: echo "repository=${GITHUB_REPOSITORY_OWNER@L}" >> "$GITHUB_OUTPUT"
-
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ steps.lower-repo.outputs.repository }}
-          password: ${{ secrets.REGISTRY_TOKEN || secrets.GITHUB_TOKEN }}
-
-      - name: Prepare platform tag
-        id: prep
-        run: echo "platform_tag=$(echo '${{ matrix.platform }}' | tr '/' '-')" >> "$GITHUB_OUTPUT"
-
-      - uses: docker/build-push-action@v7
-        with:
-          context: ./elixir
-          file: ./elixir/Dockerfile
-          build-args: |
-            ELIXIR_BASE=${{ matrix.tag == 'latest' && 'elixir:slim' || format('elixir:{0}-slim', matrix.tag) }}
-          platforms: ${{ matrix.platform }}
-          push: true
-          network: host
-          provenance: false
-          tags: ghcr.io/${{ steps.lower-repo.outputs.repository }}/yolks:elixir_${{ matrix.tag }}-${{ steps.prep.outputs.platform_tag }}
-          cache-from: type=gha,scope=elixir-${{ matrix.tag }}-${{ steps.prep.outputs.platform_tag }}
-          cache-to: type=gha,mode=max,scope=elixir-${{ matrix.tag }}-${{ steps.prep.outputs.platform_tag }}
-
-  merge:
-    name: "yolks:elixir_${{ matrix.tag }} (manifest)"
-    needs: build
+  push:
+    name: "yolks:elixir_${{ matrix.tag }}"
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -94,6 +36,14 @@ jobs:
           - latest
 
     steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
       - id: lower-repo
         name: Repository to lowercase
         run: echo "repository=${GITHUB_REPOSITORY_OWNER@L}" >> "$GITHUB_OUTPUT"
@@ -104,15 +54,17 @@ jobs:
           username: ${{ steps.lower-repo.outputs.repository }}
           password: ${{ secrets.REGISTRY_TOKEN || secrets.GITHUB_TOKEN }}
 
-      - name: Create and push multi-arch manifest
-        run: |
-          REPO="${{ steps.lower-repo.outputs.repository }}"
-          IMAGE="ghcr.io/${REPO}/yolks:elixir_${{ matrix.tag }}"
-          ARGS=(--tag "${IMAGE}")
-          if [ "${{ github.repository_owner }}" = "pelican-eggs" ]; then
-            ARGS+=(--tag "ghcr.io/parkervcp/yolks:elixir_${{ matrix.tag }}")
-          fi
-          docker buildx imagetools create \
-            "${ARGS[@]}" \
-            "${IMAGE}-linux-amd64" \
-            "${IMAGE}-linux-arm64"
+      - uses: docker/build-push-action@v7
+        with:
+          context: ./elixir
+          file: ./elixir/Dockerfile
+          build-args: |
+            ELIXIR_BASE=${{ matrix.tag == 'latest' && 'elixir:slim' || format('elixir:{0}-slim', matrix.tag) }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          network: host
+          tags: |
+            ghcr.io/${{ steps.lower-repo.outputs.repository }}/yolks:elixir_${{ matrix.tag }}
+            ${{ github.repository_owner == 'pelican-eggs' && format('ghcr.io/parkervcp/yolks:elixir_{0}', matrix.tag) || '' }}
+          cache-from: type=gha,scope=elixir-${{ matrix.tag }}
+          cache-to: type=gha,mode=max,scope=elixir-${{ matrix.tag }}
