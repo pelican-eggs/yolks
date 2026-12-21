@@ -85,34 +85,40 @@ is tagged correctly.
 
 ### [dotNet](/dotnet)
 
-* [`dotnet2.1`](/dotnet/2.1)
+* [`dotnet2.1`](/dotnet)
   * `ghcr.io/pelican-eggs/yolks:dotnet_2.1`
-* [`dotnet3.1`](/dotnet/3.1)
+* [`dotnet3.1`](/dotnet)
   * `ghcr.io/pelican-eggs/yolks:dotnet_3.1`
-* [`dotnet5.0`](/dotnet/5)
+* [`dotnet5.0`](/dotnet)
   * `ghcr.io/pelican-eggs/yolks:dotnet_5`
-* [`dotnet6.0`](/dotnet/6)
+* [`dotnet6.0`](/dotnet)
   * `ghcr.io/pelican-eggs/yolks:dotnet_6`
-* [`dotnet7.0`](/dotnet/7)
+* [`dotnet7.0`](/dotnet)
   * `ghcr.io/pelican-eggs/yolks:dotnet_7`
-* [`dotnet8.0`](/dotnet/8)
+* [`dotnet8.0`](/dotnet)
   * `ghcr.io/pelican-eggs/yolks:dotnet_8`
-* [`dotnet9.0`](/dotnet/9)
+* [`dotnet9.0`](/dotnet)
   * `ghcr.io/pelican-eggs/yolks:dotnet_9`
-* [`dotnet10.0`](/dotnet/10)
-  * `ghcr.io/pelican-eggs/yolks:dotnet_10`  
+* [`dotnet10.0`](/dotnet)
+  * `ghcr.io/pelican-eggs/yolks:dotnet_10`
+* [`dotnet11.0`](/dotnet)
+  * `ghcr.io/pelican-eggs/yolks:dotnet_11`
 
 ### [Elixir](/elixir)
 
-* [`elixir 1.12`](/elixir/1.12)
-  * `ghcr.io/pelican-eggsp/yolks:elixir_1.12`
-* [`elixir 1.13`](/elixir/1.13)
-  * `ghcr.io/pelican-eggs/yolks:elixir_1.13`
-* [`elixir 1.14`](/elixir/1.14)
+* [`elixir 1.14`](/elixir)
   * `ghcr.io/pelican-eggs/yolks:elixir_1.14`
-* [`elixir 1.15`](/elixir/1.12)
-  * `ghcr.io/pelican-eggs/yolks:elixir_1.15`
-* [`elixir latest`](/elixir/latest)
+* [`elixir 1.16`](/elixir)
+  * `ghcr.io/pelican-eggs/yolks:elixir_1.16`
+* [`elixir 1.17`](/elixir)
+  * `ghcr.io/pelican-eggs/yolks:elixir_1.17`
+* [`elixir 1.18`](/elixir)
+  * `ghcr.io/pelican-eggs/yolks:elixir_1.18`
+* [`elixir 1.19`](/elixir)
+  * `ghcr.io/pelican-eggs/yolks:elixir_1.19`
+* [`elixir 1.20`](/elixir)
+  * `ghcr.io/pelican-eggs/yolks:elixir_1.20`
+* [`elixir latest`](/elixir)
   * `ghcr.io/pelican-eggs/yolks:elixir_latest`
 
 ### [Erlang](/erlang)
@@ -207,37 +213,31 @@ is tagged correctly.
 
 ### [MariaDB](/mariadb)
 
-  * [`MariaDB 10.3`](/mariadb/10.3)
-    * `ghcr.io/pelican-eggs/yolks:mariadb_10.3`
-  * [`MariaDB 10.4`](/mariadb/10.4)
-    * `ghcr.io/pelican-eggs/yolks:mariadb_10.4`
-  * [`MariaDB 10.5`](/mariadb/10.5)
-    * `ghcr.io/pelican-eggs/yolks:mariadb_10.5`
-  * [`MariaDB 10.6`](/mariadb/10.6)
-    * `ghcr.io/pelican-eggs/yolks:mariadb_10.6`
-  * [`MariaDB 10.7`](/mariadb/10.7)
-    * `ghcr.io/pelican-eggs/yolks:mariadb_10.7`
-  * [`MariaDB 11.2`](/mariadb/11.2)
-    * `ghcr.io/pelican-eggs/yolks:mariadb_11.2`
-  * [`MariaDB 11.3`](/mariadb/11.3)
-    * `ghcr.io/pelican-eggs/yolks:mariadb_11.3`
-  * [`MariaDB 11.4`](/mariadb/11.4)
-    * `ghcr.io/pelican-eggs/yolks:mariadb_11.4`
-  * [`MariaDB 11.5`](/mariadb/11.5)
-    * `ghcr.io/pelican-eggs/yolks:mariadb_11.5`
-  * [`MariaDB 11.6`](/mariadb/11.6)
-    * `ghcr.io/pelican-eggs/yolks:mariadb_11.6`
+* [`MariaDB 10`](/mariadb)
+  * `ghcr.io/pelican-eggs/yolks:mariadb_10`
+* [`MariaDB 11`](/mariadb)
+  * `ghcr.io/pelican-eggs/yolks:mariadb_11`
+* [`MariaDB 11.4`](/mariadb)
+  * `ghcr.io/pelican-eggs/yolks:mariadb_11.4`
+* [`MariaDB 12`](/mariadb)
+  * `ghcr.io/pelican-eggs/yolks:mariadb_12`
+* [`MariaDB 13`](/mariadb)
+  * `ghcr.io/pelican-eggs/yolks:mariadb_13`
+* [`MariaDB LTS`](/mariadb)
+  * `ghcr.io/pelican-eggs/yolks:mariadb_lts`
+* [`MariaDB Latest`](/mariadb)
+  * `ghcr.io/pelican-eggs/yolks:mariadb_latest`
 
 ### [MongoDB](/mongodb)
 
-  * [`MongoDB 5`](/mongodb/5)
-    * `ghcr.io/pelican-eggs/yolks:mongodb_5`
- * [`MongoDB 6`](/mongodb/6)
-    * `ghcr.io/pelican-eggs/yolks:mongodb_6`    
- * [`MongoDB 7`](/mongodb/7)
-    * `ghcr.io/pelican-eggs/yolks:mongodb_7`
- * [`MongoDB 8`](/mongodb/8)
-    * `ghcr.io/pelican-eggs/yolks:mongodb_8` 
+* [`MongoDB 5`](/mongodb)
+  * `ghcr.io/pelican-eggs/yolks:mongodb_5`
+* [`MongoDB 6`](/mongodb)
+  * `ghcr.io/pelican-eggs/yolks:mongodb_6`
+* [`MongoDB 7`](/mongodb)
+  * `ghcr.io/pelican-eggs/yolks:mongodb_7`
+* [`MongoDB 8`](/mongodb)
+  * `ghcr.io/pelican-eggs/yolks:mongodb_8`
 
 ### [Mono](/mono)
 
@@ -263,62 +263,56 @@ is tagged correctly.
   
 ### [PostgreSQL](/postgres)
 
-  * [`Postgres 9`](/postgres/9)
-    * `ghcr.io/pelican-eggs/yolks:postgres_9`
-  * [`Postgres 10`](/postgres/10)
-    * `ghcr.io/pelican-eggs/yolks:postgres_10`
-  * [`Postgres 11`](/postgres/11)
-    * `ghcr.io/pelican-eggs/yolks:postgres_11`
-  * [`Postgres 12`](/postgres/12)
-    * `ghcr.io/pelican-eggs/yolks:postgres_12`
-  * [`Postgres 13`](/postgres/13)
-    * `ghcr.io/pelican-eggs/yolks:postgres_13`
-  * [`Postgres 14`](/postgres/14)
-    * `ghcr.io/pelican-eggs/yolks:postgres_14`
-  * [`Postgres 16`](/postgres/16)
-    * `ghcr.io/pelican-eggs/yolks:postgres_16`
-  * [`Postgres 17`](/postgres/17)
-    * `ghcr.io/pelican-eggs/yolks:postgres_17`
-  * [`Postgres 18`](/postgres/18)
-    * `ghcr.io/pelican-eggs/yolks:postgres_18`
+* [`Postgres 11`](/postgres)
+  * `ghcr.io/pelican-eggs/yolks:postgres_11`
+* [`Postgres 12`](/postgres)
+  * `ghcr.io/pelican-eggs/yolks:postgres_12`
+* [`Postgres 13`](/postgres)
+  * `ghcr.io/pelican-eggs/yolks:postgres_13`
+* [`Postgres 14`](/postgres)
+  * `ghcr.io/pelican-eggs/yolks:postgres_14`
+* [`Postgres 15`](/postgres)
+  * `ghcr.io/pelican-eggs/yolks:postgres_15`
+* [`Postgres 16`](/postgres)
+  * `ghcr.io/pelican-eggs/yolks:postgres_16`
+* [`Postgres 17`](/postgres)
+  * `ghcr.io/pelican-eggs/yolks:postgres_17`
+* [`Postgres 18`](/postgres)
+  * `ghcr.io/pelican-eggs/yolks:postgres_18`
 
 ### [Python](/python)
 
-* [`python3.7`](/python/3.7)
+* [`python3.7`](/python)
   * `ghcr.io/pelican-eggs/yolks:python_3.7`
-* [`python3.8`](/python/3.8)
+* [`python3.8`](/python)
   * `ghcr.io/pelican-eggs/yolks:python_3.8`
-* [`python3.9`](/python/3.9)
+* [`python3.9`](/python)
   * `ghcr.io/pelican-eggs/yolks:python_3.9`
-* [`python3.10`](/python/3.10)
+* [`python3.10`](/python)
   * `ghcr.io/pelican-eggs/yolks:python_3.10`
-* [`python3.11`](/python/3.11)
+* [`python3.11`](/python)
   * `ghcr.io/pelican-eggs/yolks:python_3.11`
-* [`python3.12`](/python/3.12)
+* [`python3.12`](/python)
   * `ghcr.io/pelican-eggs/yolks:python_3.12`
-* [`python3.13`](/python/3.13)
+* [`python3.13`](/python)
   * `ghcr.io/pelican-eggs/yolks:python_3.13`
-* [`python3.14`](/python/3.14)
+* [`python3.14`](/python)
   * `ghcr.io/pelican-eggs/yolks:python_3.14`
+* [`python3.15`](/python)
+  * `ghcr.io/pelican-eggs/yolks:python_3.15`
 
 ### [Redis](/redis)
 
-  * [`Redis 5`](/redis/5)
-    * `ghcr.io/pelican-eggs/yolks:redis_5`
-  * [`Redis 6`](/redis/6)
-    * `ghcr.io/pelican-eggs/yolks:redis_6`
-  * [`Redis 7`](/redis/7)
-    * `ghcr.io/pelican-eggs/yolks:redis_7`
-  * [`Redis 8`](/redis/8)
-    * `ghcr.io/pelican-eggs/yolks:redis_8`    
+* [`Redis 6`](/redis)
+  * `ghcr.io/pelican-eggs/yolks:redis_6`
+* [`Redis 7`](/redis)
+  * `ghcr.io/pelican-eggs/yolks:redis_7`
+* [`Redis 8`](/redis)
+  * `ghcr.io/pelican-eggs/yolks:redis_8`
 
 ### [Rust](/rust)
 
-* ['rust1.56'](/rust/1.56)
-  * `ghcr.io/pelican-eggs/yolks:rust_1.56`
-* ['rust1.60'](/rust/1.60)
-  * `ghcr.io/pelican-eggs/yolks:rust_1.60`
-* ['rust latest'](/rust/latest)
+* [`rust latest`](/rust)
   * `ghcr.io/pelican-eggs/yolks:rust_latest`
 
 ### [SteamCMD](/steamcmd)
