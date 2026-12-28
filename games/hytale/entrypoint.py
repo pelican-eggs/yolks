@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Execution flow (4 phases):
-1. Prepare filesystem/defaults (migrate legacy root data and retain Server-era config/auth)
+1. Prepare filesystem/defaults (migrate flat layouts; retain Server-era config/auth)
 2. Resolve update plan and stage server files (local → backup → API priority)
 3. Acquire auth tokens when enabled (OAuth2 device flow + game session)
 4. Parse and exec startup command with signal forwarding to server process
 Only the untouched installer config from pelican-eggs/games-standalone@fe8755ce may be replaced.
-Server/.version marks the Server-working-directory layout introduced in March.
 """
 import os, sys, json, signal, subprocess, time, zipfile, hashlib, shutil, re, shlex, tempfile, fcntl
 from pathlib import Path
@@ -27,24 +26,18 @@ def die(msg):
 
 ROOT_DIR = Path(os.getenv("ROOT_DIR", "/home/container"))
 ENTRYPOINT = os.path.abspath(__file__)
-# Restarts run this file again with the environment the container was given
 CONTAINER_ENV = dict(os.environ)
-# Names used by the Pterodactyl egg before the Python launcher
 for name in ("PATCHLINE", "ALLOW_OP", "ACCEPT_EARLY_PLUGINS"):
     if name not in os.environ and "HYTALE_" + name in os.environ:
         os.environ[name] = os.environ["HYTALE_" + name]
 if os.getenv("HYTALE_NO_GSP_AUTH") == "1":
     for name in ("HYTALE_SERVER_SESSION_TOKEN", "HYTALE_SERVER_IDENTITY_TOKEN"):
         os.environ.pop(name, None)
-# A host that supplies its own tokens manages authentication itself
 HOST_TOKENS = any(os.getenv(name) for name in ("HYTALE_SERVER_SESSION_TOKEN", "HYTALE_SERVER_IDENTITY_TOKEN"))
 
-# Hytale only applies updates by itself if this file has a launcher version line and is named in the
-# arguments of the server's parent process. It then exits with code 8 and expects to be started again.
 START_SCRIPT = ROOT_DIR / "start.sh"
 START_SCRIPT_TEXT = f"""#!/bin/bash
 # hytale-launcher-version: 1
-# Written by the container launcher, which applies staged updates and restarts the server.
 exec {ENTRYPOINT} "$(cd "$(dirname "$0")" && pwd)/start.sh"
 """
 UPDATE_EXIT_CODE = 8
@@ -140,7 +133,6 @@ class AuthManager:
         return self._renew()
 
     def _renew(self):
-        """Refresh, or log in again if that is not possible. An outage keeps the saved login and does not prompt."""
         refreshed = False
         if self.state.refresh_token and self.state.refresh_expires > time.time():
             refreshed = self._refresh()
@@ -199,7 +191,7 @@ class AuthManager:
         if not self.can_prompt:
             log(C['Y'], "[auth] No usable saved login; continuing without asking for one")
             return False
-        self.can_prompt = False  # Ask at most once per start
+        self.can_prompt = False
         try:
             resp = self.session.post(HYTALE_DEVICE_AUTH_URL,
                 data={'client_id': OAUTH_CLIENT_ID, 'scope': OAUTH_SCOPE}, timeout=30)
@@ -307,7 +299,6 @@ class AuthManager:
         return False
 
     def cleanup(self):
-        # Refixes can replace the tokens in this file while the server runs
         self.state = AuthState.load(self.state_path) or self.state
         if not self.state.session_token:
             return
@@ -429,7 +420,6 @@ def backup_current_version(server_dir, backup_base):
         if package_identity(temp, version, patchline) is None:
             raise ValueError("Copied snapshot identity changed")
         sync_install_tree(temp)
-        # The same version is still installed, so replacing an incomplete copy of it loses nothing
         remove_install_path(backup_dir)
         temp.replace(backup_dir)
         for directory in (backup_dir.parent, backup_base, backup_base.parent):
@@ -465,12 +455,10 @@ def package_sizes(package_dir):
     return [(package_dir / name).stat().st_size for name in ("Server/HytaleServer.jar", "Assets.zip")]
 
 def recover_pending_install():
-    """Clean up after an interrupted start. A marker means the live files may be mixed: finish that install or undo it."""
     for path in (*ROOT_DIR.glob(".server-install-*"), *SERVER_DIR.glob(".server-install-*")):
         if path != PENDING_INSTALL:
             remove_install_path(path)
     for path in BACKUP_BASE.glob("*/.snapshot-*"):
-        # Earlier launchers moved a complete backup to -replaced while refreshing it
         identity = package_identity(path) if path.name.endswith("-replaced") else None
         if identity and not path_present(path.with_name(identity[0])):
             path.rename(path.with_name(identity[0]))
@@ -481,7 +469,7 @@ def recover_pending_install():
     text = PENDING_INSTALL.read_text().strip()
     try:
         marker = json.loads(text)
-    except ValueError:  # Written by an earlier launcher
+    except ValueError:
         marker = {"source": text.removeprefix("Source package: ")}
     for name in ("source", "snapshot"):
         try:
@@ -531,7 +519,6 @@ def publish_install_file(source, destination, *, text=None, directory=False):
     sync_install_path(destination.parent)
 
 def prepare_install(extract_dir, expected_version=None, expected_patchline=None):
-    """Validate a package against the live layout. Returns (identity, sizes, [(source, target, text)])."""
     restore = BACKUP_BASE in extract_dir.parents
     if restore and not is_valid_backup(extract_dir):
         raise ValueError(f"Invalid backup: {extract_dir}")
@@ -578,7 +565,6 @@ def prepare_install(extract_dir, expected_version=None, expected_patchline=None)
         (source, target, text) for (source, _, text), target in zip(payloads, targets)]
 
 def publish_package(prepared):
-    """Replace the live files and clear the marker. Safe to repeat after an interruption."""
     identity, sizes, payloads = prepared
     for name in (AOT_STATE_FILE, "HytaleServer.aot"):
         (SERVER_DIR / name).unlink(missing_ok=True)
@@ -591,17 +577,15 @@ def publish_package(prepared):
 
 def discard_package(extract_dir):
     if extract_dir in (ROOT_DIR / "updater" / "staging", TMP_BASE / "api-download"):
-        # Without its JAR a partly deleted package is no longer seen as a staged update
         (extract_dir / "Server" / "HytaleServer.jar").unlink()
         shutil.rmtree(extract_dir, ignore_errors=True)
 
 def install_from_extract(extract_dir, expected_version=None, expected_patchline=None):
-    """Install a package. Returns None with the live files unchanged if it cannot be installed."""
     try:
         prepared = prepare_install(extract_dir, expected_version, expected_patchline)
         identity, sizes, _ = prepared
         if SERVER_JAR.exists() and package_identity(ROOT_DIR) == identity and package_sizes(ROOT_DIR) == sizes:
-            discard_package(extract_dir)  # Installed by a start that was interrupted before this step
+            discard_package(extract_dir)
             return identity
         snapshot = backup_current_version(SERVER_DIR, BACKUP_BASE)
         if (free := shutil.disk_usage(ROOT_DIR).free) < sum(sizes):
@@ -708,7 +692,6 @@ def api_download(session, auth_mgr, patchline, target_dir, target_version=None):
             total = int(resp.headers.get('content-length', 0))
             if total > 0:
                 free = shutil.disk_usage(target_dir).free
-                # At most: the contents, a backup of the installed version and the copy being published
                 needed = int(total * (3.1 if FLAGS['server_backup'] and SERVER_JAR.exists() else 2.1))
                 if free < needed:
                     log(C['R'], f"[api] Insufficient space: {free / (1024**2):.0f} MB free, {needed / (1024**2):.0f} MB needed")
@@ -985,10 +968,8 @@ def startup_command():
                 die("[startup] STARTUP_JSON must be a JSON array of strings")
         else:
             startup = os.getenv("STARTUP", "")
-            # Shell conditions used by earlier Pterodactyl eggs: $( ((NAME)) && printf %s "text" )
             startup = re.sub(r'\$\(\s*\(\((\w+)\)\)\s*&&\s*printf %s "([^"]*)"\s*\)',
                 lambda m: m.group(2) if os.getenv(m.group(1), "0") not in ("", "0") else "", startup)
-            # Those eggs named the cache that this launcher manages through USE_AOT_CACHE
             startup = re.sub(r'-XX:AOTCache=(Server/)?HytaleServer\.aot(?=\s|$)', "", startup)
             for pattern in (r'\{\{([A-Za-z_][A-Za-z0-9_]*)\}\}', r'\$\{([A-Za-z_][A-Za-z0-9_]*)\}'):
                 startup = re.sub(pattern, lambda m: os.getenv(m.group(1), ""), startup)
@@ -997,7 +978,6 @@ def startup_command():
         die(f"[startup] Invalid STARTUP: {e}")
     if not cmd:
         die("[startup] Empty STARTUP")
-    # Earlier Pterodactyl eggs ran from the root directory
     for option in ("-jar", "--assets"):
         if option in cmd[:-1]:
             index = cmd.index(option) + 1
@@ -1021,7 +1001,6 @@ def run_as_start_script():
 
 def main():
     global auth_state, server_process, PATCHLINE
-    # Held until this process ends; a crash leaves nothing to clean up
     lock = os.open(ROOT_DIR / ".launcher.lock", os.O_RDWR | os.O_CREAT, 0o600)
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -1044,6 +1023,7 @@ def main():
             install_target(path, TMP_BASE)
     except (OSError, RuntimeError, ValueError) as e:
         die(f"[update] Unsupported live installation layout: {e}")
+    # Server jar expects start.sh to exist when using /update command
     if not START_SCRIPT.exists() or START_SCRIPT.stat().st_size == 0:
         START_SCRIPT.write_text(START_SCRIPT_TEXT)
         START_SCRIPT.chmod(0o755)
@@ -1081,7 +1061,6 @@ def main():
     session.headers.update({"User-Agent": "HytaleServerLauncher/1.0"})
     auth_mgr = AuthManager(session, HYTALE_AUTH_STATE_PATH)
     manage_auth = FLAGS['auth'] and not HOST_TOKENS
-    # Otherwise only ask for a login if the selected version cannot run without a download
     auth_mgr.can_prompt = (manage_auth or local_patchline != PATCHLINE
         or requested_version not in (None, local_version))
     plan, target, backup_path = plan_update(session, auth_mgr, SERVER_VERSION, PATCHLINE,
@@ -1162,10 +1141,6 @@ def main():
                 for option in shlex.split(value or "")]
         except ValueError:
             explicit_jvm = None
-        # Java 27 enables compact object headers by default, so only the opt-out needs a flag
-        if os.getenv("USE_COMPACT_HEADERS") == "0" and not any(
-                "UseCompactObjectHeaders" in option for option in explicit_jvm or pre_jar):
-            jvm_flags.append("-XX:-UseCompactObjectHeaders")
         # Drop injections the user already specified to avoid duplicate-arg crashes (joptsimple rejects repeated value options)
         pre_names = {a.split("=", 1)[0] for a in (explicit_jvm if explicit_jvm is not None else pre_jar)}
         jvm_flags = [f for f in jvm_flags if f.split("=", 1)[0] not in pre_names]
@@ -1219,7 +1194,6 @@ def main():
         if name.startswith("HYTALE_SERVER_") and name.endswith("_TOKEN") and value:
             shown = shown.replace(value, "***")
     log(C['C'], f"[startup] Command: {shown}")
-    # Hytale must not restart itself for a staged update that the selected version keeps from being applied
     can_apply = requested_version is None and not (ROOT_DIR / "updater/staging/Server/HytaleServer.jar").exists()
     os.environ["SCRIPT_DIR"] = str(ROOT_DIR if can_apply else SERVER_DIR)
     for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP, signal.SIGQUIT):
