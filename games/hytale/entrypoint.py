@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Execution flow (4 phases):
-1. Prepare filesystem/defaults (migrate flat layouts; retain Server-era config/auth)
+1. Prepare filesystem/defaults (migrate legacy root data and retain Server-era config/auth)
 2. Resolve update plan and stage server files (local → backup → API priority)
 3. Acquire auth tokens when enabled (OAuth2 device flow + game session)
 4. Parse and exec startup command with signal forwarding to server process
 Only the untouched installer config from pelican-eggs/games-standalone@fe8755ce may be replaced.
+Server/.version marks the Server-working-directory layout introduced in March.
 """
-import os, sys, json, signal, subprocess, time, zipfile, hashlib, shutil, re, shlex, tempfile
+import os, sys, json, signal, subprocess, time, zipfile, hashlib, shutil, re, shlex, tempfile, fcntl
 from pathlib import Path
 from contextlib import suppress
 from dataclasses import dataclass, asdict
@@ -25,6 +26,29 @@ def die(msg):
     sys.exit(1)
 
 ROOT_DIR = Path(os.getenv("ROOT_DIR", "/home/container"))
+ENTRYPOINT = os.path.abspath(__file__)
+# Restarts run this file again with the environment the container was given
+CONTAINER_ENV = dict(os.environ)
+# Names used by the Pterodactyl egg before the Python launcher
+for name in ("PATCHLINE", "ALLOW_OP", "ACCEPT_EARLY_PLUGINS"):
+    if name not in os.environ and "HYTALE_" + name in os.environ:
+        os.environ[name] = os.environ["HYTALE_" + name]
+if os.getenv("HYTALE_NO_GSP_AUTH") == "1":
+    for name in ("HYTALE_SERVER_SESSION_TOKEN", "HYTALE_SERVER_IDENTITY_TOKEN"):
+        os.environ.pop(name, None)
+# A host that supplies its own tokens manages authentication itself
+HOST_TOKENS = any(os.getenv(name) for name in ("HYTALE_SERVER_SESSION_TOKEN", "HYTALE_SERVER_IDENTITY_TOKEN"))
+
+# Hytale only applies updates by itself if this file has a launcher version line and is named in the
+# arguments of the server's parent process. It then exits with code 8 and expects to be started again.
+START_SCRIPT = ROOT_DIR / "start.sh"
+START_SCRIPT_TEXT = f"""#!/bin/bash
+# hytale-launcher-version: 1
+# Written by the container launcher, which applies staged updates and restarts the server.
+exec {ENTRYPOINT} "$(cd "$(dirname "$0")" && pwd)/start.sh"
+"""
+UPDATE_EXIT_CODE = 8
+
 SERVER_DIR = ROOT_DIR / "Server"
 SERVER_JAR = SERVER_DIR / "HytaleServer.jar"
 TMP_BASE = ROOT_DIR / ".tmp"
@@ -38,7 +62,6 @@ PATCHLINE = os.getenv("PATCHLINE", "release")
 FLAGS = {
     'auth': os.getenv("HYTALE_API_AUTH", "1") == "1",
     'aot': os.getenv("USE_AOT_CACHE", "1") == "1",
-    'compact_headers': os.getenv("USE_COMPACT_HEADERS", "1") == "1",
     'allow_op': os.getenv("ALLOW_OP", "0") == "1",
     'early_plugins': os.getenv("ACCEPT_EARLY_PLUGINS", "0") == "1",
     'disable_sentry': os.getenv("DISABLE_SENTRY", "0") == "1",
@@ -110,12 +133,18 @@ class AuthManager:
         self.session = session
         self.state_path = state_path
         self.state = AuthState.load(state_path) or AuthState()
+        self.can_prompt = True
     def ensure_authenticated(self):
         if self.state.access_token and time.time() + 60 < self.state.access_expires:
             return True
-        if self.state.refresh_token and self.state.refresh_expires > time.time() and self._refresh():
-            return True
-        return self._device_flow()
+        return self._renew()
+
+    def _renew(self):
+        """Refresh, or log in again if that is not possible. An outage keeps the saved login and does not prompt."""
+        refreshed = False
+        if self.state.refresh_token and self.state.refresh_expires > time.time():
+            refreshed = self._refresh()
+        return self._device_flow() if refreshed is False else bool(refreshed)
 
     def _store_tokens(self, data, refresh=False):
         now = int(time.time())
@@ -152,6 +181,8 @@ class AuthManager:
                 log(C['G'], f"[auth] ✓ Token refreshed (expires in {expires_in_min}m)")
                 return True
             log(C['Y'], f"[auth] Refresh failed (HTTP {resp.status_code}): {resp.text[:300]}")
+            if resp.status_code == 429 or resp.status_code >= 500:
+                return None
             if resp.status_code == 400:
                 with suppress(Exception):
                     error = resp.json().get('error', '')
@@ -161,9 +192,14 @@ class AuthManager:
                         self.state_path.unlink(missing_ok=True)
         except Exception as e:
             log(C['Y'], f"[auth] Refresh error: {e}")
+            return None
         return False
 
     def _device_flow(self):
+        if not self.can_prompt:
+            log(C['Y'], "[auth] No usable saved login; continuing without asking for one")
+            return False
+        self.can_prompt = False  # Ask at most once per start
         try:
             resp = self.session.post(HYTALE_DEVICE_AUTH_URL,
                 data={'client_id': OAUTH_CLIENT_ID, 'scope': OAUTH_SCOPE}, timeout=30)
@@ -219,7 +255,7 @@ class AuthManager:
         for attempt in range(2):
             resp = self.session.request(method, url,
                 headers={**extra, 'Authorization': f'Bearer {self.state.access_token}'}, **kwargs)
-            if attempt or resp.status_code != 401 or not (self._refresh() or self._device_flow()):
+            if attempt or resp.status_code != 401 or not self._renew():
                 return resp
 
     def ensure_session(self):
@@ -271,15 +307,15 @@ class AuthManager:
         return False
 
     def cleanup(self):
+        # Refixes can replace the tokens in this file while the server runs
+        self.state = AuthState.load(self.state_path) or self.state
         if not self.state.session_token:
             return
         log(C['B'], "[auth] Cleaning up game session")
         self._revoke_session(requests, 3, report=True)
-        fresh = AuthState.load(self.state_path) or self.state
-        fresh.session_token = fresh.identity_token = ""
-        fresh.session_expires = 0
-        fresh.save(self.state_path)
-        self.state = fresh
+        self.state.session_token = self.state.identity_token = ""
+        self.state.session_expires = 0
+        self.state.save(self.state_path)
 
 def parse_jar_version(jar_path):
     """Extract version and patchline from JAR manifest for metadata tracking."""
@@ -378,45 +414,28 @@ def backup_current_version(server_dir, backup_base):
         return None
     version, patchline = identity
     backup_dir = backup_base / patchline / version
-    temp = retired = None
+    if is_valid_backup(backup_dir) and package_sizes(backup_dir) == package_sizes(server_dir.parent):
+        log(C['C'], f"[backup] .server-backups/{patchline}/{version}/ is already complete")
+        return backup_dir
+    backup_dir.parent.mkdir(parents=True, exist_ok=True)
+    temp = Path(tempfile.mkdtemp(prefix=".snapshot-", dir=backup_dir.parent))
     try:
-        backup_dir.parent.mkdir(parents=True, exist_ok=True)
-        temp = Path(tempfile.mkdtemp(prefix=".snapshot-", dir=backup_dir.parent))
         dest_server = temp / "Server"
         dest_server.mkdir()
         shutil.copy2(server_dir / "HytaleServer.jar", dest_server / "HytaleServer.jar")
-        if (cache := server_dir / "HytaleServer.aot").is_file():
-            shutil.copy2(cache, dest_server / cache.name)
         shutil.copy2(server_dir.parent / "Assets.zip", temp / "Assets.zip")
         (dest_server / VERSION_FILE).write_text(version)
         (dest_server / PATCHLINE_FILE).write_text(patchline)
         if package_identity(temp, version, patchline) is None:
             raise ValueError("Copied snapshot identity changed")
         sync_install_tree(temp)
-        if path_present(backup_dir):
-            retired = backup_dir.parent / (temp.name + "-replaced")
-            backup_dir.replace(retired)
-        try:
-            temp.replace(backup_dir)
-            temp = None
-        except Exception:
-            if retired is not None:
-                with suppress(OSError):
-                    retired.replace(backup_dir)
-            raise
+        # The same version is still installed, so replacing an incomplete copy of it loses nothing
+        remove_install_path(backup_dir)
+        temp.replace(backup_dir)
         for directory in (backup_dir.parent, backup_base, backup_base.parent):
             sync_install_path(directory)
-        if retired is not None:
-            remove_install_path(retired)
-            sync_install_path(backup_dir.parent)
-    except Exception as e:
-        raise RuntimeError(f"[backup] Snapshot capture failed; refusing to replace live binaries: {e}") from e
     finally:
-        if temp is not None:
-            try:
-                shutil.rmtree(temp)
-            except Exception as e:
-                log(C['Y'], f"[backup] Failed to clean temporary snapshot {temp}: {e}")
+        shutil.rmtree(temp, ignore_errors=True)
     log(C['G'], f"[backup] ✓ .server-backups/{patchline}/{version}/")
     return backup_dir
 
@@ -442,21 +461,42 @@ def remove_install_path(path):
 def path_present(path):
     return path.exists() or path.is_symlink()
 
-def pending_install_error(path, detail=""):
-    die(f"[update] Pending installation at {path}; refusing cleanup, recovery and launch. "
-        f"Restore a matched {SERVER_JAR} and {ROOT_DIR / 'Assets.zip'} pair from "
-        f"{BACKUP_BASE} or the preserved source package, or complete manual repair, "
-        f"before clearing {path}. Before removing any {BACKUP_BASE}/*/.snapshot-* directory, rename a "
-        ".snapshot-*-replaced one back to its missing version directory after verifying its JAR identity: "
-        "it can be the only intact copy of that backup. After repair, inspect and remove abandoned "
-        ".server-install-* temporary directories beside the resolved live targets."
-        + (f" {detail}" if detail else ""))
+def package_sizes(package_dir):
+    return [(package_dir / name).stat().st_size for name in ("Server/HytaleServer.jar", "Assets.zip")]
 
-def ensure_no_pending_install():
-    if path_present(PENDING_INSTALL):
-        pending_install_error(PENDING_INSTALL)
-    for path in sorted(BACKUP_BASE.glob("*/.snapshot-*")):
-        pending_install_error(path, "Interrupted server snapshot capture.")
+def recover_pending_install():
+    """Clean up after an interrupted start. A marker means the live files may be mixed: finish that install or undo it."""
+    for path in (*ROOT_DIR.glob(".server-install-*"), *SERVER_DIR.glob(".server-install-*")):
+        if path != PENDING_INSTALL:
+            remove_install_path(path)
+    for path in BACKUP_BASE.glob("*/.snapshot-*"):
+        # Earlier launchers moved a complete backup to -replaced while refreshing it
+        identity = package_identity(path) if path.name.endswith("-replaced") else None
+        if identity and not path_present(path.with_name(identity[0])):
+            path.rename(path.with_name(identity[0]))
+        else:
+            remove_install_path(path)
+    if not path_present(PENDING_INSTALL):
+        return
+    text = PENDING_INSTALL.read_text().strip()
+    try:
+        marker = json.loads(text)
+    except ValueError:  # Written by an earlier launcher
+        marker = {"source": text.removeprefix("Source package: ")}
+    for name in ("source", "snapshot"):
+        try:
+            if not marker.get(name):
+                continue
+            package = Path(marker[name])
+            if name == "source" and marker.get("sizes", package_sizes(package)) != package_sizes(package):
+                raise ValueError("package is incomplete")
+            publish_package(prepare_install(package))
+            log(C['G'], f"[update] ✓ Recovered the interrupted installation from {package}")
+            return
+        except Exception as e:
+            log(C['Y'], f"[update] Cannot recover from {name} {marker[name]}: {e}")
+    die(f"[update] An installation was interrupted and cannot be finished or undone. Put a matching {SERVER_JAR} "
+        f"and {ROOT_DIR / 'Assets.zip'} in place (see {BACKUP_BASE}), then delete {PENDING_INSTALL}")
 
 def protected_data_paths():
     return (BACKUP_BASE, PENDING_INSTALL, TMP_BASE, ROOT_DIR / "updater",
@@ -490,101 +530,92 @@ def publish_install_file(source, destination, *, text=None, directory=False):
         os.replace(payload, destination)
     sync_install_path(destination.parent)
 
-def write_pending_marker(out, marker):
-    out.write(marker + "\n")
-    out.flush()
-    os.fsync(out.fileno())
+def prepare_install(extract_dir, expected_version=None, expected_patchline=None):
+    """Validate a package against the live layout. Returns (identity, sizes, [(source, target, text)])."""
+    restore = BACKUP_BASE in extract_dir.parents
+    if restore and not is_valid_backup(extract_dir):
+        raise ValueError(f"Invalid backup: {extract_dir}")
+    identity = package_identity(extract_dir, expected_version, expected_patchline)
+    if identity is None:
+        raise ValueError(f"Invalid package: {extract_dir}")
+    source_server = extract_dir / "Server"
+    licenses = source_server / "Licenses"
+    payloads = [(source_server / "HytaleServer.jar", SERVER_JAR, None),
+        (extract_dir / "Assets.zip", ROOT_DIR / "Assets.zip", None)]
+    if not restore:
+        for filename in USER_CONFIG_FILES:
+            default, destination = source_server / filename, SERVER_DIR / filename
+            if path_present(default) and not any(
+                    path_present(path) for path in (destination, ROOT_DIR / filename)):
+                payloads.append((default, destination, None))
+        if licenses.is_dir():
+            payloads.append((licenses, SERVER_DIR / "Licenses", None))
+    payloads.extend(((None, SERVER_DIR / VERSION_FILE, identity[0]), (None, SERVER_DIR / PATCHLINE_FILE, identity[1])))
+    sources = [source for source, _, _ in payloads if source is not None]
+    configs = [base / name for base in (ROOT_DIR, SERVER_DIR) for name in USER_CONFIG_FILES]
+    targets = []
+    for source, destination, _ in payloads:
+        target = install_target(destination, extract_dir, directory=source == licenses)
+        if source is not None and source != licenses and (not source.is_file()
+                or (target.exists() and not target.is_file())):
+            raise ValueError(f"Invalid installation file: {source} -> {target}")
+        if source == licenses and any(path.resolve().is_relative_to(target)
+                for path in (ROOT_DIR, SERVER_DIR, *sources)):
+            raise ValueError(f"Licenses destination contains live installation or source data: {target}")
+        for other in targets:
+            if (target.is_relative_to(other) or other.is_relative_to(target)
+                    or (target.exists() and other.exists() and target.samefile(other))):
+                raise ValueError(f"Aliased installation destinations: {target} and {other}")
+        for config in configs:
+            if destination != config and path_present(config) and (
+                    target == config.resolve() or (target.exists() and config.exists() and target.samefile(config))):
+                raise ValueError(f"Installation destination aliases user configuration: {destination} -> {config}")
+        targets.append(target)
+    for source in sources:
+        if any(target.exists() and source.samefile(target) for target in targets):
+            raise ValueError(f"Source aliases a live installation destination: {source}")
+    return identity, package_sizes(extract_dir), [
+        (source, target, text) for (source, _, text), target in zip(payloads, targets)]
+
+def publish_package(prepared):
+    """Replace the live files and clear the marker. Safe to repeat after an interruption."""
+    identity, sizes, payloads = prepared
+    for name in (AOT_STATE_FILE, "HytaleServer.aot"):
+        (SERVER_DIR / name).unlink(missing_ok=True)
+    for source, target, text in payloads:
+        publish_install_file(source, target, text=text, directory=source is not None and source.is_dir())
+    if package_identity(ROOT_DIR, *identity) is None or package_sizes(ROOT_DIR) != sizes:
+        raise ValueError("Published JAR/Assets pair failed final identity or size checks")
+    PENDING_INSTALL.unlink(missing_ok=True)
     sync_install_path(ROOT_DIR)
 
-def install_from_extract(extract_dir, server_dir, expected_version=None, expected_patchline=None,
-        restore=False):
-    ensure_no_pending_install()
-    failure = ("[backup] Restore failed; refusing to run a different or partially restored version"
-        if restore else "[update] Installation failed; refusing to launch potentially mixed binaries")
-    if restore and not is_valid_backup(extract_dir):
-        die(failure)
-    began = False
+def discard_package(extract_dir):
+    if extract_dir in (ROOT_DIR / "updater" / "staging", TMP_BASE / "api-download"):
+        # Without its JAR a partly deleted package is no longer seen as a staged update
+        (extract_dir / "Server" / "HytaleServer.jar").unlink()
+        shutil.rmtree(extract_dir, ignore_errors=True)
+
+def install_from_extract(extract_dir, expected_version=None, expected_patchline=None):
+    """Install a package. Returns None with the live files unchanged if it cannot be installed."""
     try:
-        identity = package_identity(extract_dir, expected_version, expected_patchline)
-        if identity is None:
-            die(failure)
-        version, patchline = identity
-        source_server = extract_dir / "Server"
-        payloads = [(source_server / "HytaleServer.jar", server_dir / "HytaleServer.jar", None),
-            (extract_dir / "Assets.zip", ROOT_DIR / "Assets.zip", None)]
-        cache = source_server / "HytaleServer.aot"
-        licenses = source_server / "Licenses"
-        if restore and cache.is_file():
-            payloads.append((cache, server_dir / cache.name, None))
-        if not restore:
-            for filename in USER_CONFIG_FILES:
-                default, destination = source_server / filename, server_dir / filename
-                if path_present(default) and not any(
-                        path_present(path) for path in (destination, ROOT_DIR / filename)):
-                    payloads.append((default, destination, None))
-            if path_present(licenses):
-                if not licenses.is_dir():
-                    raise ValueError(f"Invalid licenses directory: {licenses}")
-                payloads.append((licenses, server_dir / "Licenses", None))
-        payloads.extend(((None, server_dir / VERSION_FILE, version), (None, server_dir / PATCHLINE_FILE, patchline)))
-        sources = [source for source, _, _ in payloads if source is not None]
-        configs = [base / name for base in (ROOT_DIR, server_dir) for name in USER_CONFIG_FILES]
-        targets = []
-        for source, destination, _ in payloads:
-            target = install_target(destination, extract_dir, directory=source == licenses)
-            if source is not None and source != licenses and (not source.is_file()
-                    or (target.exists() and not target.is_file())):
-                raise ValueError(f"Invalid installation file: {source} -> {target}")
-            if source == licenses and any(path.resolve().is_relative_to(target)
-                    for path in (ROOT_DIR, server_dir, *sources)):
-                raise ValueError(f"Licenses destination contains live installation or source data: {target}")
-            for other in targets:
-                if (target.is_relative_to(other) or other.is_relative_to(target)
-                        or (target.exists() and other.exists() and target.samefile(other))):
-                    raise ValueError(f"Aliased installation destinations: {target} and {other}")
-            for config in configs:
-                if destination != config and path_present(config) and (
-                        target == config.resolve() or (target.exists() and config.exists() and target.samefile(config))):
-                    raise ValueError(f"Installation destination aliases user configuration: {destination} -> {config}")
-            targets.append(target)
-        for source in sources:
-            if any(target.exists() and source.samefile(target) for target in targets):
-                raise ValueError(f"Source aliases a live installation destination: {source}")
-        sizes = [(target, source.stat().st_size) for target, source in zip(targets, sources[:2])]
-        marker = f"Source package: {extract_dir}"
-        with PENDING_INSTALL.open("x") as out:
-            began = True
-            write_pending_marker(out, marker)
-        snapshot = backup_current_version(server_dir, BACKUP_BASE)
-        (server_dir / AOT_STATE_FILE).unlink(missing_ok=True)
-        if not restore or not cache.is_file():
-            (server_dir / "HytaleServer.aot").unlink(missing_ok=True)
-        sync_install_path(server_dir)
-        for (source, _, text), target in zip(payloads, targets):
-            publish_install_file(source, target, text=text, directory=source == licenses)
-        sync_install_path(server_dir)
-        sync_install_path(ROOT_DIR)
-        if (package_identity(server_dir.parent, version, patchline) is None
-                or any(not path.is_file() or path.stat().st_size != size for path, size in sizes)):
-            raise ValueError("Published JAR/Assets pair failed final identity or size checks")
-        consumed = None if restore else next((path for path in (
-            ROOT_DIR / "updater" / "staging", TMP_BASE / "api-download")
-            if path.resolve() == extract_dir.resolve()), None)
-        if consumed is not None:
-            remove_install_path(consumed)
-            sync_install_path(consumed.parent)
-        PENDING_INSTALL.unlink()
-        try:
-            sync_install_path(ROOT_DIR)
-        except Exception:
-            with suppress(OSError), PENDING_INSTALL.open("x") as out:
-                write_pending_marker(out, marker)
-            raise
+        prepared = prepare_install(extract_dir, expected_version, expected_patchline)
+        identity, sizes, _ = prepared
+        if SERVER_JAR.exists() and package_identity(ROOT_DIR) == identity and package_sizes(ROOT_DIR) == sizes:
+            discard_package(extract_dir)  # Installed by a start that was interrupted before this step
+            return identity
+        snapshot = backup_current_version(SERVER_DIR, BACKUP_BASE)
+        if (free := shutil.disk_usage(ROOT_DIR).free) < sum(sizes):
+            raise OSError(f"{sum(sizes) >> 20} MB needed, {free >> 20} MB free")
+        publish_install_file(None, PENDING_INSTALL, text=json.dumps(
+            {"source": str(extract_dir), "sizes": sizes, "snapshot": str(snapshot) if snapshot else None}))
     except Exception as e:
-        if began or path_present(PENDING_INSTALL):
-            pending_install_error(PENDING_INSTALL, str(e))
-        log(C['Y'], f"[update] Installation preflight failed; live files unchanged: {e}")
-        die(failure)
+        log(C['R'], f"[update] Installation failed; live files unchanged: {e}")
+        return None
+    try:
+        publish_package(prepared)
+    except Exception as e:
+        die(f"[update] Installation interrupted; the next start finishes or undoes it: {e}")
+    discard_package(extract_dir)
     if snapshot is not None:
         prune_backups(BACKUP_BASE, snapshot.parent.name, SERVER_BACKUP_RETENTION, snapshot.name)
     return identity
@@ -597,8 +628,8 @@ def apply_staged_update(requested_version, patchline):
         log(C['Y'], "[update] Keeping staged update: it does not satisfy the requested version/patchline")
         return False
     log(C['B'], "[update] Applying verified staged update")
-    identity = install_from_extract(staging, SERVER_DIR, requested_version, patchline)
-    log(C['G'], f"[update] ✓ Applied {identity[0]}")
+    if identity := install_from_extract(staging, requested_version, patchline):
+        log(C['G'], f"[update] ✓ Applied {identity[0]}")
     return identity
 
 def maven_version_exists(session, patchline, version):
@@ -677,7 +708,8 @@ def api_download(session, auth_mgr, patchline, target_dir, target_version=None):
             total = int(resp.headers.get('content-length', 0))
             if total > 0:
                 free = shutil.disk_usage(target_dir).free
-                needed = int(total * 1.5)
+                # At most: the contents, a backup of the installed version and the copy being published
+                needed = int(total * (3.1 if FLAGS['server_backup'] and SERVER_JAR.exists() else 2.1))
                 if free < needed:
                     log(C['R'], f"[api] Insufficient space: {free / (1024**2):.0f} MB free, {needed / (1024**2):.0f} MB needed")
                     return False
@@ -753,7 +785,8 @@ def plan_update(session, auth_mgr, server_version, patchline, local_version, loc
 
 def migrate_legacy_layout():
     moves, placeholders = [], set()
-    server_layout = path_present(SERVER_JAR) and not path_present(ROOT_DIR / "HytaleServer.jar")
+    server_layout = (path_present(SERVER_JAR) and not path_present(ROOT_DIR / "HytaleServer.jar")
+        and path_present(SERVER_DIR / VERSION_FILE))
     empty_directory = lambda path: not path.is_symlink() and path.is_dir() and not any(path.iterdir())
     def installer_placeholder(path):
         return empty_directory(path) or (not server_layout and path == SERVER_DIR / "config.json"
@@ -780,9 +813,6 @@ def migrate_legacy_layout():
         if not server_layout:
             for filename in USER_CONFIG_FILES:
                 queue(ROOT_DIR / filename, SERVER_DIR / filename)
-        for filename in (VERSION_FILE, PATCHLINE_FILE):
-            if not path_present(SERVER_DIR / filename):
-                queue(ROOT_DIR / filename, SERVER_DIR / filename)
         credentials = ("auth.enc", "auth.key")
         server_credentials = any(path_present(SERVER_DIR / name) for name in credentials)
         if not server_layout and any(path_present(ROOT_DIR / name) for name in credentials):
@@ -802,6 +832,9 @@ def migrate_legacy_layout():
             queue(root_early, early_dest, directory=True)
         else:
             queue(early_source, early_dest, directory=True)
+        for filename in (VERSION_FILE, PATCHLINE_FILE):
+            if not path_present(SERVER_DIR / filename):
+                queue(ROOT_DIR / filename, SERVER_DIR / filename)
         queue(ROOT_DIR / "HytaleServer.jar", SERVER_JAR)
         old_roots = [source.parent.resolve() / source.name for source, _ in moves]
         new_roots = [destination.parent.resolve() / destination.name for _, destination in moves]
@@ -952,6 +985,11 @@ def startup_command():
                 die("[startup] STARTUP_JSON must be a JSON array of strings")
         else:
             startup = os.getenv("STARTUP", "")
+            # Shell conditions used by earlier Pterodactyl eggs: $( ((NAME)) && printf %s "text" )
+            startup = re.sub(r'\$\(\s*\(\((\w+)\)\)\s*&&\s*printf %s "([^"]*)"\s*\)',
+                lambda m: m.group(2) if os.getenv(m.group(1), "0") not in ("", "0") else "", startup)
+            # Those eggs named the cache that this launcher manages through USE_AOT_CACHE
+            startup = re.sub(r'-XX:AOTCache=(Server/)?HytaleServer\.aot(?=\s|$)', "", startup)
             for pattern in (r'\{\{([A-Za-z_][A-Za-z0-9_]*)\}\}', r'\$\{([A-Za-z_][A-Za-z0-9_]*)\}'):
                 startup = re.sub(pattern, lambda m: os.getenv(m.group(1), ""), startup)
             cmd = shlex.split(startup)
@@ -959,6 +997,12 @@ def startup_command():
         die(f"[startup] Invalid STARTUP: {e}")
     if not cmd:
         die("[startup] Empty STARTUP")
+    # Earlier Pterodactyl eggs ran from the root directory
+    for option in ("-jar", "--assets"):
+        if option in cmd[:-1]:
+            index = cmd.index(option) + 1
+            if not (SERVER_DIR / cmd[index]).exists() and (ROOT_DIR / cmd[index]).exists():
+                cmd[index] = str(ROOT_DIR / cmd[index])
     return cmd
 
 def handle_signal(signum, frame):
@@ -971,9 +1015,21 @@ def handle_signal(signum, frame):
             log(C['Y'], f"[signal] Failed to kill process group: {e}")
             server_process.send_signal(signum)
 
+def run_as_start_script():
+    sys.stdout.flush()
+    os.execve(sys.executable, [sys.executable, ENTRYPOINT, str(START_SCRIPT)], CONTAINER_ENV)
+
 def main():
     global auth_state, server_process, PATCHLINE
-    ensure_no_pending_install()
+    # Held until this process ends; a crash leaves nothing to clean up
+    lock = os.open(ROOT_DIR / ".launcher.lock", os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        die("[startup] Another launcher is already running in this directory")
+    except OSError as e:
+        log(C['Y'], f"[startup] File locking is unavailable: {e}")
+    recover_pending_install()
     if SERVER_VERSION == "previous":
         die("[update] SERVER_VERSION=previous is unsupported; set latest or an exact version")
     os.umask(0o077)
@@ -988,8 +1044,9 @@ def main():
             install_target(path, TMP_BASE)
     except (OSError, RuntimeError, ValueError) as e:
         die(f"[update] Unsupported live installation layout: {e}")
-    # Server jar expects start.sh to exist when using /update command
-    (ROOT_DIR / "start.sh").touch(mode=0o644, exist_ok=True)
+    if not START_SCRIPT.exists() or START_SCRIPT.stat().st_size == 0:
+        START_SCRIPT.write_text(START_SCRIPT_TEXT)
+        START_SCRIPT.chmod(0o755)
     for item in TMP_BASE.iterdir():
         if item.is_dir():
             shutil.rmtree(item, ignore_errors=True)
@@ -1023,6 +1080,10 @@ def main():
     session.mount("https://", HTTPAdapter(max_retries=retry))
     session.headers.update({"User-Agent": "HytaleServerLauncher/1.0"})
     auth_mgr = AuthManager(session, HYTALE_AUTH_STATE_PATH)
+    manage_auth = FLAGS['auth'] and not HOST_TOKENS
+    # Otherwise only ask for a login if the selected version cannot run without a download
+    auth_mgr.can_prompt = (manage_auth or local_patchline != PATCHLINE
+        or requested_version not in (None, local_version))
     plan, target, backup_path = plan_update(session, auth_mgr, SERVER_VERSION, PATCHLINE,
         local_version, local_patchline, bool(staged_applied))
     if plan != "none":
@@ -1030,14 +1091,14 @@ def main():
     # Execute plan
     if plan == "backup":
         log(C['B'], f"[backup] Restoring {target} from backup")
-        install_from_extract(backup_path, SERVER_DIR, target, PATCHLINE, restore=True)
-        log(C['G'], "[backup] ✓ Restored")
+        if install_from_extract(backup_path, target, PATCHLINE):
+            log(C['G'], "[backup] ✓ Restored")
     elif plan == "api":
         authenticated = auth_mgr.ensure_authenticated()
         download_dir = TMP_BASE / "api-download"
         if authenticated and api_download(session, auth_mgr, PATCHLINE, download_dir, target_version=target or None):
-            installed_version, _ = install_from_extract(download_dir, SERVER_DIR, target or None, PATCHLINE)
-            log(C['G'], f"[api] ✓ Updated to {installed_version}")
+            if installed := install_from_extract(download_dir, target or None, PATCHLINE):
+                log(C['G'], f"[api] ✓ Updated to {installed[0]}")
         elif SERVER_VERSION != "latest" or not SERVER_JAR.exists():
             die(f"[update] Download failed for requested {target or SERVER_VERSION} ({PATCHLINE})"
                 if authenticated else "[auth] Authentication required to install the requested version")
@@ -1050,7 +1111,7 @@ def main():
     if requested_version is not None and final_version != requested_version:
         die(f"[update] Requested {requested_version} ({PATCHLINE}), installed JAR is {final_version} ({final_patchline})")
     # Authentication for server startup
-    if FLAGS['auth']:
+    if manage_auth:
         if auth_mgr.ensure_authenticated() and auth_mgr.ensure_session():
             tokens = auth_mgr.state
             os.environ.update({
@@ -1101,10 +1162,10 @@ def main():
                 for option in shlex.split(value or "")]
         except ValueError:
             explicit_jvm = None
-        if FLAGS['compact_headers'] and explicit_jvm is not None and not any(
-                option in ("-XX:+UseCompactObjectHeaders", "-XX:-UseCompactObjectHeaders")
-                for option in explicit_jvm):
-            jvm_flags.append("-XX:+UseCompactObjectHeaders")
+        # Java 27 enables compact object headers by default, so only the opt-out needs a flag
+        if os.getenv("USE_COMPACT_HEADERS") == "0" and not any(
+                "UseCompactObjectHeaders" in option for option in explicit_jvm or pre_jar):
+            jvm_flags.append("-XX:-UseCompactObjectHeaders")
         # Drop injections the user already specified to avoid duplicate-arg crashes (joptsimple rejects repeated value options)
         pre_names = {a.split("=", 1)[0] for a in (explicit_jvm if explicit_jvm is not None else pre_jar)}
         jvm_flags = [f for f in jvm_flags if f.split("=", 1)[0] not in pre_names]
@@ -1153,21 +1214,33 @@ def main():
     # Final version confirmation before launch
     log(C['G'], f"[startup] Launching: {final_version} ({final_patchline})")
     log(C['G'], f"[startup] ✓ Ready in {int(time.time() - start_time)}s")
-    log(C['C'], f"[startup] Command: {' '.join(cmd)}")
+    shown = re.sub(r"(--[\w-]*token[= ])\S+", r"\1***", ' '.join(cmd))
+    for name, value in os.environ.items():
+        if name.startswith("HYTALE_SERVER_") and name.endswith("_TOKEN") and value:
+            shown = shown.replace(value, "***")
+    log(C['C'], f"[startup] Command: {shown}")
+    # Hytale must not restart itself for a staged update that the selected version keeps from being applied
+    can_apply = requested_version is None and not (ROOT_DIR / "updater/staging/Server/HytaleServer.jar").exists()
+    os.environ["SCRIPT_DIR"] = str(ROOT_DIR if can_apply else SERVER_DIR)
     for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP, signal.SIGQUIT):
         signal.signal(sig, handle_signal)
     try:
         server_process = subprocess.Popen(cmd, preexec_fn=os.setsid)
         exit_code = server_process.wait()
-        if aot_reused and exit_code != 0 and not shutting_down:
+        if aot_reused and exit_code not in (0, UPDATE_EXIT_CODE) and not shutting_down:
             try:
                 state_file.unlink(missing_ok=True)
             except OSError as e:
                 log(C['Y'], f"[aot] Failed to invalidate cache input stamp: {e}")
-        sys.exit(exit_code)
     finally:
         if auth_state:
             auth_state.cleanup()
+    if exit_code == UPDATE_EXIT_CODE and not shutting_down:
+        log(C['C'], "[update] Restarting to apply the staged update")
+        run_as_start_script()
+    sys.exit(exit_code)
 
 if __name__ == "__main__":
+    if str(START_SCRIPT) not in sys.argv:
+        run_as_start_script()
     main()
