@@ -1,4 +1,4 @@
-FROM        --platform=$TARGETOS/$TARGETARCH eclipse-temurin:25-jdk-noble
+FROM        --platform=$TARGETOS/$TARGETARCH eclipse-temurin:27-jdk-resolute
 
 LABEL       org.opencontainers.image.authors="Michael Parker <parker@pelican.dev>, gOOvER <eggs@goover.dev>" \
             org.opencontainers.image.source="https://github.com/pelican-eggs/yolks" \
